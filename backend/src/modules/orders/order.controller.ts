@@ -16,13 +16,25 @@ const orderItemSchema = z.object({
   unitPrice: z.number().min(0),
 });
 
+const isValidPhoneFormat = (val?: string) => {
+  if (!val || !val.trim()) return true;
+  const trimmed = val.trim();
+  if (!/^[+]?[\d\s\-().]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15;
+};
+
 const createOrderSchema = z.object({
-  customerName: z.string().min(1),
-  customerEmail: z.string().email().optional().or(z.literal('')),
-  phoneNumber: z.string().optional(),
-  phone: z.string().optional(),
+  customerName: z.string().min(1, 'Customer name is required'),
+  customerEmail: z.string().trim().email('Invalid email address format').optional().or(z.literal('')),
+  phoneNumber: z.string().optional().refine(isValidPhoneFormat, {
+    message: 'Phone number must contain between 7 and 15 digits',
+  }),
+  phone: z.string().optional().refine(isValidPhoneFormat, {
+    message: 'Phone number must contain between 7 and 15 digits',
+  }),
   notes: z.string().optional(),
-  items: z.array(orderItemSchema).min(1),
+  items: z.array(orderItemSchema).min(1, 'Order must contain at least one item'),
 });
 
 const updateStatusSchema = z.object({

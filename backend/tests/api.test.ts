@@ -235,6 +235,71 @@ describe('API Integration Tests', () => {
     expect(found.phoneNumber).toBe('+1-555-0199');
   });
 
+  it('should validate and reject invalid customer email or phone numbers on order creation', async () => {
+    const item: any = await InventoryItem.create({ ...({} as any),
+      name: 'Validation Test Widget',
+      SKU: `SKU-VAL-${Date.now()}`,
+      category: 'Gadgets',
+      quantity: 10,
+      reservedQuantity: 0,
+      reorderThreshold: 2,
+      unitCost: 10,
+      supplierId: new mongoose.Types.ObjectId() as any
+    });
+
+    // Test invalid email
+    const invalidEmailRes = await request(app)
+      .post('/api/v1/orders')
+      .set('Cookie', `token=${token}`)
+      .send({
+        customerName: 'Invalid Email Cust',
+        customerEmail: 'not-a-valid-email',
+        phoneNumber: '+1-555-0199',
+        items: [{ inventoryItemId: item._id.toString(), quantity: 1, unitPrice: 10 }]
+      });
+    expect(invalidEmailRes.status).toBe(400);
+    expect(invalidEmailRes.body.message).toBe('Validation error');
+
+    // Test invalid phone (letters / invalid characters)
+    const invalidPhoneRes = await request(app)
+      .post('/api/v1/orders')
+      .set('Cookie', `token=${token}`)
+      .send({
+        customerName: 'Invalid Phone Cust',
+        customerEmail: 'valid@example.com',
+        phoneNumber: 'abc-not-a-phone',
+        items: [{ inventoryItemId: item._id.toString(), quantity: 1, unitPrice: 10 }]
+      });
+    expect(invalidPhoneRes.status).toBe(400);
+    expect(invalidPhoneRes.body.message).toBe('Validation error');
+
+    // Test phone too short (< 7 digits)
+    const shortPhoneRes = await request(app)
+      .post('/api/v1/orders')
+      .set('Cookie', `token=${token}`)
+      .send({
+        customerName: 'Short Phone Cust',
+        customerEmail: 'valid@example.com',
+        phoneNumber: '12345',
+        items: [{ inventoryItemId: item._id.toString(), quantity: 1, unitPrice: 10 }]
+      });
+    expect(shortPhoneRes.status).toBe(400);
+    expect(shortPhoneRes.body.message).toBe('Validation error');
+
+    // Test valid email and phone succeeds
+    const validRes = await request(app)
+      .post('/api/v1/orders')
+      .set('Cookie', `token=${token}`)
+      .send({
+        customerName: 'Valid Cust',
+        customerEmail: 'valid@example.com',
+        phoneNumber: '+1 (555) 019-2834',
+        items: [{ inventoryItemId: item._id.toString(), quantity: 1, unitPrice: 10 }]
+      });
+    expect(validRes.status).toBe(201);
+    expect(validRes.body.customerEmail).toBe('valid@example.com');
+  });
+
   it('should fetch shipment details by ID', async () => {
     const order = await Order.create({ ...({} as any),
       orderNumber: 'ORD-SHIP-ID-TEST',
