@@ -1,0 +1,15 @@
+{
+  "name": "stockhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StockHub Warehouse Management System",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "docker:up": "docker compose up",
+    "docker:down": "docker compose down",
+    "test": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed",
+    "seed:dummy": "npm --prefix backend run seed:dummy"
+  }
+}

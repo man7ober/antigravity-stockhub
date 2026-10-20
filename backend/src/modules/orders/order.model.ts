@@ -1,0 +1,48 @@
+import mongoose, { Schema, model, Document, Model } from 'mongoose';
+
+export interface IOrderItem {
+  inventoryItemId: Schema.Types.ObjectId;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface IOrder extends Document {
+  orderNumber: string;
+  customerName: string;
+  customerEmail?: string;
+  phoneNumber?: string;
+  phone?: string;
+  items: IOrderItem[];
+  status: 'Created' | 'Processing' | 'Shipped' | 'Delayed' | 'Delivered' | 'Cancelled';
+  totalAmount: number;
+  notes?: string;
+  createdBy: Schema.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const orderItemSchema = new Schema<IOrderItem>({
+  inventoryItemId: { type: Schema.Types.ObjectId, ref: 'InventoryItem', required: true },
+  quantity: { type: Number, required: true, min: 1 },
+  unitPrice: { type: Number, required: true, min: 0 }
+});
+
+const orderSchema = new Schema<IOrder>({
+  orderNumber: { type: String, required: true, unique: true, index: true },
+  customerName: { type: String, required: true },
+  customerEmail: { type: String, trim: true, lowercase: true },
+  phoneNumber: { type: String },
+  phone: { type: String },
+  items: [orderItemSchema],
+  status: { type: String, enum: ['Created', 'Processing', 'Shipped', 'Delayed', 'Delivered', 'Cancelled'], default: 'Created' },
+  totalAmount: { type: Number, required: true, default: 0 },
+  notes: { type: String },
+  createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true }
+}, {
+  timestamps: true
+});
+
+export const Order: Model<IOrder> = (mongoose.models && mongoose.models.Order)
+  ? (mongoose.models.Order as Model<IOrder>)
+  : model<IOrder>('Order', orderSchema);
+
