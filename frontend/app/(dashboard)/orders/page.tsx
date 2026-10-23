@@ -108,7 +108,7 @@ export default function OrdersPage() {
       Cancelled: 'bg-red-500/20 text-red-400 border border-red-500/30',
     };
     return (
-      <span className={`px-2.5 py-1 rounded-md text-xs font-medium ${styles[status] || 'bg-gray-800 text-gray-300'}`}>
+      <span className={`px-3 py-1 rounded-md text-sm font-medium ${styles[status] || 'bg-gray-800 text-gray-300'}`}>
         {status}
       </span>
     );
@@ -119,67 +119,66 @@ export default function OrdersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white mb-2">Orders</h1>
-          <p className="text-gray-400">Manage customer orders and track fulfillment status.</p>
+          <p className="text-base text-gray-400">Manage customer orders and track fulfillment status.</p>
         </div>
         <Link 
           href="/orders/new"
-          className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
+          className="bg-primary hover:bg-primary/90 text-white px-4.5 py-2.5 rounded-lg text-base font-medium transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
         >
-          <Plus className="w-4 h-4" /> Create Order
+          <Plus className="w-5 h-5" /> Create Order
         </Link>
       </div>
 
       <div className="bg-card rounded-xl border border-white/5 overflow-hidden flex flex-col">
         <div className="p-5 border-b border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-96">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-400" />
             <input 
               type="text" 
               placeholder="Search by Order ID or Customer..." 
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="w-full bg-background border border-white/10 rounded-lg pl-9 pr-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm transition-all"
+              className="w-full bg-background border border-white/10 rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 text-base transition-all"
             />
           </div>
           <div className="relative cursor-pointer">
             <select
               value={filterStatus}
               onChange={(e) => { setFilterStatus(e.target.value); setPage(1); }}
-              className="appearance-none flex items-center gap-2 text-sm font-medium text-gray-300 bg-background border border-white/10 px-4 py-2 pr-8 rounded-lg hover:bg-white/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+              className="appearance-none flex items-center gap-2 text-base font-medium text-gray-300 bg-background border border-white/10 px-4 py-2.5 pr-9 rounded-lg hover:bg-white/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
             >
               <option className="bg-card text-white cursor-pointer" value="">All Statuses</option>
               <option className="bg-card text-white cursor-pointer" value="Created">Created</option>
               <option className="bg-card text-white cursor-pointer" value="Processing">Processing</option>
               <option className="bg-card text-white cursor-pointer" value="Shipped">Shipped</option>
-              <option className="bg-card text-white cursor-pointer" value="Delayed">Delayed</option>
               <option className="bg-card text-white cursor-pointer" value="Delivered">Delivered</option>
               <option className="bg-card text-white cursor-pointer" value="Cancelled">Cancelled</option>
             </select>
-            <Filter className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
+            <Filter className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
           </div>
         </div>
 
         <div className="overflow-x-auto min-h-[400px]">
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs text-gray-400 uppercase bg-background/50 border-b border-white/5">
+          <table className="w-full text-base text-left">
+            <thead className="text-sm font-semibold text-gray-400 uppercase tracking-wider bg-background/50 border-b border-white/5">
               <tr>
-                <th className="px-5 py-4 font-medium">Order ID</th>
-                <th className="px-5 py-4 font-medium">Customer</th>
-                <th className="px-5 py-4 font-medium">Total Items</th>
-                <th className="px-5 py-4 font-medium text-right">Amount</th>
-                <th className="px-5 py-4 font-medium text-center">Status</th>
-                <th className="px-5 py-4 font-medium">Date</th>
+                <th className="px-5 py-4 font-semibold">Order ID</th>
+                <th className="px-5 py-4 font-semibold">Customer</th>
+                <th className="px-5 py-4 font-semibold">Total Items</th>
+                <th className="px-5 py-4 font-semibold text-right">Amount</th>
+                <th className="px-5 py-4 font-semibold text-center">Status</th>
+                <th className="px-5 py-4 font-semibold">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-gray-400">Loading orders...</td>
+                  <td colSpan={6} className="px-5 py-10 text-center text-gray-400 text-base">Loading orders...</td>
                 </tr>
               )}
               {!loading && orders.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-gray-400">No orders found.</td>
+                  <td colSpan={6} className="px-5 py-10 text-center text-gray-400 text-base">No orders found.</td>
                 </tr>
               )}
               {!loading && orders.map((order) => {
@@ -193,31 +192,31 @@ export default function OrdersPage() {
                     className="hover:bg-white/[0.04] transition-colors group cursor-pointer"
                   >
                     <td className="px-5 py-4 font-medium text-white flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-background border border-white/5 flex items-center justify-center shrink-0">
-                        <ShoppingCart className="w-4 h-4 text-primary" />
+                      <div className="w-9 h-9 rounded-lg bg-background border border-white/5 flex items-center justify-center shrink-0">
+                        <ShoppingCart className="w-4.5 h-4.5 text-primary" />
                       </div>
-                      <span className="truncate group-hover:text-primary transition-colors">{order.orderNumber}</span>
+                      <span className="truncate group-hover:text-primary transition-colors text-base font-medium">{order.orderNumber}</span>
                     </td>
                     <td className="px-5 py-4 text-gray-300 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="font-medium text-white">{order.customerName}</span>
+                        <span className="font-medium text-white text-base">{order.customerName}</span>
                         {(order.phoneNumber || order.phone) && (
-                          <span className="text-xs text-gray-400 font-mono mt-0.5">{order.phoneNumber || order.phone}</span>
+                          <span className="text-sm text-gray-400 font-mono mt-0.5">{order.phoneNumber || order.phone}</span>
                         )}
                       </div>
                     </td>
                     <td className="px-5 py-4 text-gray-400">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white/5 border border-white/5 text-xs text-gray-300">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/5 border border-white/5 text-sm font-medium text-gray-300">
                         {totalItems} {totalItems === 1 ? 'item' : 'items'}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-right text-gray-300 font-medium whitespace-nowrap font-mono">
+                    <td className="px-5 py-4 text-right text-gray-200 font-medium whitespace-nowrap font-mono text-base">
                       ${order.totalAmount.toFixed(2)}
                     </td>
                     <td className="px-5 py-4 text-center">
                       <StatusBadge status={order.status} />
                     </td>
-                    <td className="px-5 py-4 text-gray-400 text-xs whitespace-nowrap">{date}</td>
+                    <td className="px-5 py-4 text-gray-400 text-sm whitespace-nowrap">{date}</td>
                   </tr>
                 );
               })}
@@ -227,21 +226,21 @@ export default function OrdersPage() {
 
         {/* Pagination */}
         <div className="p-4 border-t border-white/5 flex items-center justify-between bg-background/30">
-          <p className="text-sm text-gray-400">
-            Page <span className="font-medium text-white">{page}</span> of <span className="font-medium text-white">{totalPages || 1}</span>
+          <p className="text-base text-gray-400">
+            Page <span className="font-semibold text-white">{page}</span> of <span className="font-semibold text-white">{totalPages || 1}</span>
           </p>
           <div className="flex gap-2">
             <button 
               disabled={page === 1}
               onClick={() => setPage(p => p - 1)}
-              className="px-3 py-1.5 text-sm font-medium bg-card border border-white/10 rounded hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white"
+              className="px-4 py-2 text-sm sm:text-base font-medium bg-card border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white"
             >
               Previous
             </button>
             <button 
               disabled={page >= totalPages}
               onClick={() => setPage(p => p + 1)}
-              className="px-3 py-1.5 text-sm font-medium bg-card border border-white/10 rounded hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white"
+              className="px-4 py-2 text-sm sm:text-base font-medium bg-card border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white"
             >
               Next
             </button>
@@ -270,8 +269,8 @@ export default function OrdersPage() {
       {confirmConfig?.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-card border border-white/10 rounded-2xl w-full max-w-sm shadow-2xl p-6">
-            <h3 className="text-lg font-semibold text-white mb-2">Confirm Status Update</h3>
-            <p className="text-gray-400 mb-6 text-sm">
+            <h3 className="text-xl font-semibold text-white mb-2">Confirm Status Update</h3>
+            <p className="text-gray-400 mb-6 text-base">
               {confirmConfig.newStatus === 'Cancelled' ? (
                 <>
                   Are you sure you want to <span className="font-medium text-rose-400">Cancel</span> this order? Any associated shipment will also be marked as <span className="font-medium text-rose-400">Cancelled</span> and items will be restocked to inventory.
@@ -285,13 +284,13 @@ export default function OrdersPage() {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setConfirmConfig(null)}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                className="px-4 py-2 rounded-lg text-base font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmStatusChange}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-primary/90 transition-colors"
+                className="px-4.5 py-2 rounded-lg text-base font-medium bg-primary text-white hover:bg-primary/90 transition-colors"
               >
                 Confirm
               </button>

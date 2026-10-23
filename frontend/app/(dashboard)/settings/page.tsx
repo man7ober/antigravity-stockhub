@@ -1,10 +1,19 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { User, Lock, Bell, Shield, Save } from 'lucide-react';
+import { User, Lock, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+interface UserProfile {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  role?: string;
+}
 
 export default function SettingsPage() {
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [profileForm, setProfileForm] = useState({
@@ -16,7 +25,6 @@ export default function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [passwords, setPasswords] = useState({
-    currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
@@ -25,7 +33,7 @@ export default function SettingsPage() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/v1/auth/me', { credentials: 'include' })
+    fetch(`${API_BASE_URL}/auth/me`, { credentials: 'include' })
       .then(res => res.json())
       .then(data => {
         setProfile(data);
@@ -48,7 +56,7 @@ export default function SettingsPage() {
     setSavingProfile(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/auth/profile', {
+      const res = await fetch(`${API_BASE_URL}/auth/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -64,11 +72,11 @@ export default function SettingsPage() {
         lastName: data.lastName || ''
       });
       setProfileSuccess('Profile updated successfully');
-      
+
       // Dispatch custom event to notify other components (e.g. Sidebar)
       window.dispatchEvent(new Event('profileUpdated'));
-    } catch (err: any) {
-      setProfileError(err.message || 'Failed to update profile');
+    } catch (err: unknown) {
+      setProfileError(err instanceof Error ? err.message : 'Failed to update profile');
     } finally {
       setSavingProfile(false);
     }
@@ -79,24 +87,23 @@ export default function SettingsPage() {
     setPasswordError('');
     setPasswordSuccess('');
 
-    if (passwords.newPassword !== passwords.confirmPassword) {
-      setPasswordError('New passwords do not match');
-      return;
-    }
-
     if (passwords.newPassword.length < 6) {
       setPasswordError('New password must be at least 6 characters');
       return;
     }
 
+    if (passwords.newPassword !== passwords.confirmPassword) {
+      setPasswordError('New passwords do not match');
+      return;
+    }
+
     setSavingPassword(true);
     try {
-      const res = await fetch('http://localhost:5000/api/v1/auth/password', {
+      const res = await fetch(`${API_BASE_URL}/auth/password`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          currentPassword: passwords.currentPassword,
           newPassword: passwords.newPassword
         })
       });
@@ -105,100 +112,157 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.message);
 
       setPasswordSuccess('Password updated successfully');
-      setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    } catch (err: any) {
-      setPasswordError(err.message || 'Failed to update password');
+      setPasswords({ newPassword: '', confirmPassword: '' });
+    } catch (err: unknown) {
+      setPasswordError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setSavingPassword(false);
     }
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-gray-400">Loading settings...</div>;
+    return <div className="p-8 text-center text-lg text-gray-400">Loading settings...</div>;
   }
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-8 w-full max-w-7xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">Settings</h1>
-        <p className="text-gray-400">Manage your profile and password</p>
+        <h1 className="text-4xl font-extrabold text-white tracking-tight mb-2">Settings</h1>
+        <p className="text-lg text-gray-400">Manage your profile and password</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          {/* Profile Section */}
-          <div className="bg-card border border-white/5 rounded-xl overflow-hidden shadow-sm h-full flex flex-col">
-            <div className="px-6 py-4 border-b border-white/5 flex items-center gap-2">
-              <User className="w-5 h-5 text-gray-400" />
-              <h2 className="text-lg font-semibold text-white">Profile Information</h2>
-            </div>
-            <div className="p-6">
-              {profileError && <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 text-red-500 rounded-lg text-sm">{profileError}</div>}
-              {profileSuccess && <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-lg text-sm">{profileSuccess}</div>}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
 
-              <form onSubmit={handleProfileChange} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Profile Section */}
+        <div className="bg-card border border-white/5 rounded-2xl overflow-hidden shadow-lg flex flex-col">
+          <div className="px-8 py-5 border-b border-white/5 flex items-center gap-3">
+            <User className="w-6 h-6 text-primary" />
+            <h2 className="text-2xl font-bold text-white">Profile Information</h2>
+          </div>
+          <div className="p-8 flex flex-col">
+            <form onSubmit={handleProfileChange} className="space-y-6 flex flex-col">
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">First Name</label>
-                    <input required value={profileForm.firstName} onChange={e => setProfileForm({...profileForm, firstName: e.target.value})} className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                    <label className="block text-base font-semibold text-gray-300 mb-2">First Name</label>
+                    <input
+                      required
+                      value={profileForm.firstName}
+                      onChange={e => setProfileForm({ ...profileForm, firstName: e.target.value })}
+                      className="w-full bg-background border border-white/10 rounded-xl px-4 py-3.5 text-base text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                    />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Last Name</label>
-                    <input required value={profileForm.lastName} onChange={e => setProfileForm({...profileForm, lastName: e.target.value})} className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                    <label className="block text-base font-semibold text-gray-300 mb-2">Last Name</label>
+                    <input
+                      required
+                      value={profileForm.lastName}
+                      onChange={e => setProfileForm({ ...profileForm, lastName: e.target.value })}
+                      className="w-full bg-background border border-white/10 rounded-xl px-4 py-3.5 text-base text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                    />
                   </div>
                 </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Email Address</label>
-                <input disabled value={profile?.email || ''} className="w-full bg-background/50 border border-white/5 rounded-lg px-3 py-2 text-gray-300 opacity-70 cursor-not-allowed" />
+
+                <div>
+                  <label className="block text-base font-semibold text-gray-300 mb-2">Email Address</label>
+                  <input
+                    disabled
+                    value={profile?.email || ''}
+                    className="w-full bg-background/50 border border-white/5 rounded-xl px-4 py-3.5 text-base text-gray-400 opacity-70 cursor-not-allowed"
+                  />
+                </div>
               </div>
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-400 mb-3">Role</label>
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-emerald-400" />
-                    <span className="text-sm text-emerald-400 font-medium capitalize">{profile?.role}</span>
-                  </div>
-                </div>
-                
-                <div className="pt-2 flex justify-end">
-                  <button type="submit" disabled={savingProfile} className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50">
-                    <Save className="w-4 h-4" /> {savingProfile ? 'Saving...' : 'Update Profile'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
 
-          {/* Security Section */}
-          <div className="bg-card border border-white/5 rounded-xl overflow-hidden shadow-sm h-full flex flex-col">
-            <div className="px-6 py-4 border-b border-white/5 flex items-center gap-2">
-              <Lock className="w-5 h-5 text-gray-400" />
-              <h2 className="text-lg font-semibold text-white">Change Password</h2>
-            </div>
-            <div className="p-6">
-              {passwordError && <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 text-red-500 rounded-lg text-sm">{passwordError}</div>}
-              {passwordSuccess && <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-lg text-sm">{passwordSuccess}</div>}
+              <div className="pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-white/5">
+                <div className="flex-1 min-w-0">
+                  {profileError && (
+                    <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-sm font-medium flex items-center gap-2.5">
+                      <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+                      <span>{profileError}</span>
+                    </div>
+                  )}
+                  {profileSuccess && (
+                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-sm font-medium flex items-center gap-2.5">
+                      <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+                      <span>{profileSuccess}</span>
+                    </div>
+                  )}
+                </div>
 
-              <form onSubmit={handlePasswordChange} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1">Current Password</label>
-                  <input type="password" required value={passwords.currentPassword} onChange={e => setPasswords({...passwords, currentPassword: e.target.value})} className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1">New Password</label>
-                  <input type="password" required minLength={6} value={passwords.newPassword} onChange={e => setPasswords({...passwords, newPassword: e.target.value})} className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1">Confirm New Password</label>
-                  <input type="password" required minLength={6} value={passwords.confirmPassword} onChange={e => setPasswords({...passwords, confirmPassword: e.target.value})} className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50" />
-                </div>
-                <div className="pt-2 flex justify-end">
-                  <button type="submit" disabled={savingPassword} className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50">
-                    <Save className="w-4 h-4" /> {savingPassword ? 'Saving...' : 'Update Password'}
-                  </button>
-                </div>
-              </form>
-            </div>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="shrink-0 ml-auto bg-primary hover:bg-primary/90 text-white px-6 py-3.5 rounded-xl text-base font-semibold transition-all shadow-md shadow-primary/20 flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-5 h-5" /> {savingProfile ? 'Saving...' : 'Update Profile'}
+                </button>
+              </div>
+            </form>
           </div>
+        </div>
+
+        {/* Security Section */}
+        <div className="bg-card border border-white/5 rounded-2xl overflow-hidden shadow-lg flex flex-col">
+          <div className="px-8 py-5 border-b border-white/5 flex items-center gap-3">
+            <Lock className="w-6 h-6 text-primary" />
+            <h2 className="text-2xl font-bold text-white">Change Password</h2>
+          </div>
+          <div className="p-8 flex flex-col">
+            <form onSubmit={handlePasswordChange} className="space-y-6 flex flex-col">
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-base font-semibold text-gray-300 mb-2">New Password</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Enter a new password"
+                    value={passwords.newPassword}
+                    onChange={e => setPasswords({ ...passwords, newPassword: e.target.value })}
+                    className="w-full bg-background border border-white/10 rounded-xl px-4 py-3.5 text-base text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-base font-semibold text-gray-300 mb-2">Confirm New Password</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Re-enter new password"
+                    value={passwords.confirmPassword}
+                    onChange={e => setPasswords({ ...passwords, confirmPassword: e.target.value })}
+                    className="w-full bg-background border border-white/10 rounded-xl px-4 py-3.5 text-base text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-white/5">
+                <div className="flex-1 min-w-0">
+                  {passwordError && (
+                    <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-sm font-medium flex items-center gap-2.5">
+                      <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+                      <span>{passwordError}</span>
+                    </div>
+                  )}
+                  {passwordSuccess && (
+                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-sm font-medium flex items-center gap-2.5">
+                      <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+                      <span>{passwordSuccess}</span>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="shrink-0 ml-auto bg-primary hover:bg-primary/90 text-white px-6 py-3.5 rounded-xl text-base font-semibold transition-all shadow-md shadow-primary/20 flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-5 h-5" /> {savingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );

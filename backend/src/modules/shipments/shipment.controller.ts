@@ -11,7 +11,7 @@ import { AuthRequest } from '../../middleware/auth.middleware';
 
 import { InventoryItem } from '../inventory/inventory.model';
 import { StockMovement } from '../inventory/stock-movement.model';
-import { generateTrackingNumber } from './shipment.util';
+import { generateTrackingNumber } from './shipment.utils';
 import { sendOrderStatusUpdateToCustomer } from '../email/email.service';
 
 const createShipmentSchema = z.object({
@@ -28,9 +28,10 @@ const generateShipmentNumber = () => `SHP-${Date.now().toString().slice(-6)}-${M
 
 export const getShipments = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { status, search, page = '1', limit = '10' } = req.query;
+    const { status, search, orderId, page = '1', limit = '10' } = req.query;
     const query: any = {};
-    if (status) query.status = status;
+    if (status) query.status = status === 'Delayed' ? 'In Transit' : status;
+    if (orderId) query.orderId = orderId;
     if (search) {
       query.$or = [
         { shipmentNumber: { $regex: search, $options: 'i' } },
@@ -57,8 +58,16 @@ export const getShipments = async (req: Request, res: Response): Promise<void> =
 
     const total = await Shipment.countDocuments(query);
 
+    const normalizedShipments = shipments.map((s: any) => {
+      const doc = s.toObject ? s.toObject() : { ...s };
+      if (doc.status === 'Delayed') {
+        doc.status = 'In Transit';
+      }
+      return doc;
+    });
+
     res.json({
-      shipments,
+      shipments: normalizedShipments,
       total,
       page: pageNum,
       totalPages: Math.ceil(total / limitNum)
@@ -83,9 +92,67 @@ export const getShipmentById = async (req: Request, res: Response): Promise<void
       res.status(404).json({ message: 'Shipment not found' });
       return;
     }
-    res.json(shipment);
+    const doc = shipment.toObject ? shipment.toObject() : { ...shipment };
+    if (doc.status === 'Delayed') {
+      doc.status = 'In Transit';
+    }
+    res.json(doc);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getShipmentByOrderId = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { orderId } = req.params;
+    let shipment: any = await Shipment.findOne({ orderId: orderId as any })
+      .populate({
+        path: 'orderId',
+        select: 'orderNumber customerName phoneNumber phone status totalAmount items',
+        populate: {
+          path: 'items.inventoryItemId',
+          select: 'name SKU category unitCost'
+        }
+      });
+
+    // Auto-create shipment if order is Shipped or Delayed but doesn't have shipment record
+    if (!shipment) {
+      const order = await Order.findById(orderId);
+      if (order && (order.status === 'Shipped' || order.status === 'Delayed')) {
+        const trackingNumber = await generateTrackingNumber();
+        const createdShipment = await Shipment.create({
+          ...({} as any),
+          shipmentNumber: generateShipmentNumber(),
+          orderId: order._id as any,
+          carrier: 'Default Carrier',
+          trackingNumber,
+          status: 'In Transit',
+          dispatchDate: new Date()
+        });
+        shipment = await Shipment.findById(createdShipment._id).populate({
+          path: 'orderId',
+          select: 'orderNumber customerName phoneNumber phone status totalAmount items',
+          populate: {
+            path: 'items.inventoryItemId',
+            select: 'name SKU category unitCost'
+          }
+        });
+      }
+    }
+
+    if (!shipment) {
+      res.status(404).json({ message: 'Shipment not found for this order' });
+      return;
+    }
+
+    const doc = shipment.toObject ? shipment.toObject() : { ...shipment };
+    if (doc.status === 'Delayed') {
+      doc.status = 'In Transit';
+    }
+
+    res.json(doc);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error fetching shipment by order' });
   }
 };
 
@@ -132,7 +199,12 @@ export const getNextTrackingNumber = async (_req: Request, res: Response): Promi
 
 export const updateShipmentStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { status } = updateShipmentStatusSchema.parse(req.body);
+    let { status } = updateShipmentStatusSchema.parse(req.body);
+    // Wherever there is "delayed" change the status to "in-transit" in shipment
+    if (status === 'Delayed') {
+      status = 'In Transit';
+    }
+
     const shipment = await Shipment.findById(req.params.id);
 
     if (!shipment) {
@@ -198,30 +270,6 @@ export const updateShipmentStatus = async (req: AuthRequest, res: Response): Pro
           });
         } catch (err) {
           console.error('[Email Service] Error sending customer shipped email via shipment update:', err);
-        }
-      }
-    } else if (status === 'Delayed') {
-      const order = await Order.findById(shipment.orderId);
-      if (order) {
-        order.status = 'Delayed';
-        await order.save();
-
-        const popOrder = await Order.findById(order._id).populate('items.inventoryItemId', 'name SKU');
-        const itemsDetails = (popOrder?.items || []).map((i: any) => ({
-          name: (i.inventoryItemId as any)?.name || 'Item',
-          SKU: (i.inventoryItemId as any)?.SKU,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-        }));
-
-        try {
-          await sendOrderStatusUpdateToCustomer(order, 'Delayed', {
-            carrier: shipment.carrier,
-            trackingNumber: shipment.trackingNumber,
-            itemsDetails,
-          });
-        } catch (err) {
-          console.error('[Email Service] Error sending customer delayed email via shipment update:', err);
         }
       }
     } else if (status === 'Delivered') {

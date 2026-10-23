@@ -8,9 +8,9 @@ StockHub is a simple-to-medium full-stack Warehouse Management System designed w
 - **Dashboard:** KPI cards (Total Stock, Total Orders, Shipments Today, Active Suppliers), trend charts, interactive warehouse visual, and recent activity feed.
 - **Inventory Management:** Full CRUD, search, filter, pagination, SKU uniqueness, and automatic stock movement history logging.
 - **Order Management:** Lifecycle tracking (`Pending` -> `Processing` -> `Shipped` -> `Delivered` / `Cancelled`) with stock availability validation and safeguards against duplicate stock deductions.
-- **Email Notifications:** Automated email notifications for order lifecycle events:
-  - Warehouse team receives an email on new order creation with customer and line items breakdown.
-  - Customers receive branded email updates when their order is **Processed**, **Shipped** (with carrier and tracking details), and **Delivered**.
+- **Email Notifications:** Automated email notifications sent exclusively to customers (`customerEmail`):
+  - 5 lifecycle steps: 1. Order Created, 2. Order Processed, 3. Order Shipped, 4. Order Delivered, 5. Order Cancelled.
+  - No emails are sent to the warehouse team.
 - **Shipments:** Automated dispatch system linked with orders to update physical inventory on transit.
 - **Suppliers:** Manage vendor details and view supplied inventory items.
 - **Reports:** Visual insights into stock by category, order trends, low-stock/out-of-stock items, and shipment summaries.
@@ -149,19 +149,17 @@ For convenience, you can run these commands directly from the root repository di
 StockHub features automated transactional email notifications powered by **Nodemailer**:
 
 ### Notification Rules:
-1. **Warehouse Team Alerts (Order Creation):**
-   - Whenever an order is created, the system sends an HTML email alert to the warehouse team (`WAREHOUSE_EMAIL`).
-   - The email includes order number, customer name, contact details (email/phone), itemized product table (SKU, quantity, price, line totals), and fulfillment action prompts.
-2. **Customer Order Lifecycle Updates:**
-   - **Order Processing:** Sent to the customer (`customerEmail`) when warehouse staff advances status to `Processing`, confirming items are being picked and packed.
-   - **Order Shipped:** Sent to the customer when the order is marked `Shipped` or shipment status updates to `In Transit`. Includes carrier name, tracking number, and dispatch date.
-   - **Order Delivered:** Sent to the customer upon delivery confirmation with an order completion summary.
+Emails are dispatched exclusively to customers (`customerEmail`). No emails are sent to the warehouse team.
+1. **Order Created:** Sent when an order is created, confirming order placement and line item breakdown.
+2. **Order Processed:** Sent when order advances to `Processing`, informing the customer that fulfillment and item allocation are underway.
+3. **Order Shipped:** Sent when order is marked `Shipped` (or shipment in transit), with carrier and tracking details.
+4. **Order Delivered:** Sent upon delivery arrival with completion summary.
+5. **Order Cancelled:** Sent if an order is cancelled, confirming cancellation and inventory restock.
 
 ### Email Configuration & Environment Variables
 
 | Variable | Default Value | Description |
 |---|---|---|
-| `WAREHOUSE_EMAIL` | `warehouse@stockhub.com` | Warehouse team inbox receiving new order alerts |
 | `EMAIL_FROM` | `"StockHub Warehouse" <notifications@stockhub.com>` | Sender address on all dispatched emails |
 | `SMTP_HOST` | *(empty)* | SMTP server hostname (e.g., `smtp.mailgun.org`, `smtp.gmail.com`) |
 | `SMTP_PORT` | `587` | SMTP port (e.g., `587`, `465`, `25`) |

@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Package } from 'lucide-react';
+import Link from 'next/link';
+import { Package, Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@stockhub.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -17,13 +21,13 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/auth/login', {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       if (res.ok) {
@@ -35,61 +39,96 @@ export default function LoginPage() {
         router.push('/');
       } else {
         const data = await res.json();
-        setError(data.message || 'Login failed');
+        setError(data.message || 'Invalid email or password');
       }
     } catch (err) {
-      setError('Network error. Is the backend running?');
+      setError('Network error. Unable to reach server.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-gray-200">
-      <div className="w-full max-w-md p-8 bg-card rounded-2xl border border-white/5 shadow-xl">
+    <div className="min-h-screen flex items-center justify-center bg-background text-gray-200 px-4 py-12">
+      <div className="w-full max-w-lg p-10 bg-card rounded-2xl border border-white/5 shadow-2xl">
         <div className="flex flex-col items-center mb-8">
-          <div className="bg-primary p-3 rounded-xl mb-4">
-            <Package className="w-8 h-8 text-white" />
+          <div className="bg-primary p-4 rounded-2xl shadow-lg shadow-primary/25 mb-4">
+            <Package className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Welcome back</h1>
-          <p className="text-sm text-gray-400 mt-1">Sign in to your account</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">StockHub</h1>
+          <p className="text-base text-gray-400 mt-2">Login to your account</p>
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-500 text-sm p-3 rounded-lg mb-6 text-center">
+          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-base p-4 rounded-xl mb-6 text-center font-medium animate-in fade-in duration-200">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              className="w-full bg-background border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+            <label className="block text-base font-semibold text-gray-300 mb-2">Email</label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="name@company.com"
+                className="w-full bg-background border border-white/10 rounded-xl pl-12 pr-4 py-3.5 text-base text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              className="w-full bg-background border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <label className="block text-base font-semibold text-gray-300 mb-2">Password</label>
+            <div className="relative">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                className="w-full bg-background border border-white/10 rounded-xl pl-12 pr-12 py-3.5 text-base text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
           </div>
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 rounded-lg transition-colors mt-2 disabled:opacity-50"
+            className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl text-lg transition-all shadow-md shadow-primary/25 mt-4 disabled:opacity-50 flex items-center justify-center gap-2 group cursor-pointer"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? (
+              <span>Signing in...</span>
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </>
+            )}
           </button>
         </form>
+
+        <div className="mt-8 pt-6 border-t border-white/5 text-center text-base text-gray-400">
+          Don&apos;t have an account?{' '}
+          <Link href="/signup" className="text-primary hover:text-primary/80 font-semibold hover:underline transition-colors">
+            Sign up
+          </Link>
+        </div>
       </div>
     </div>
   );

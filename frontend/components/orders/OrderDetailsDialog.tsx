@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { 
   X, 
   ShoppingCart, 
@@ -15,7 +16,8 @@ import {
   Pencil, 
   PackageOpen, 
   XCircle,
-  Clock 
+  Clock,
+  Truck
 } from 'lucide-react';
 
 interface OrderDetailsDialogProps {
@@ -152,32 +154,35 @@ export function OrderDetailsDialog({
 
         {/* Modal Body */}
         <div className="p-6 space-y-6 max-h-[calc(85vh-180px)] overflow-y-auto custom-scrollbar">
-          {/* Key Information Cards - Customer card is bit larger to fit name and phone without cropping */}
-          <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr] gap-3">
-            <div className="bg-background/60 border border-white/5 rounded-xl p-3.5 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-gray-400">
-                <User className="w-4 h-4 text-blue-400" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400">Customer</p>
-                <p className="text-sm font-semibold text-white truncate" title={order.customerName}>
+          {/* Customer Card - Spanning Full Width Row */}
+          <div className="bg-background/60 border border-white/5 rounded-xl p-3.5 flex items-center gap-3.5">
+            <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-gray-400">
+              <User className="w-4 h-4 text-blue-400" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-1">Customer</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
+                <span className="font-semibold text-white" title={order.customerName}>
                   {order.customerName || 'N/A'}
-                </p>
+                </span>
                 {order.customerEmail && (
-                  <p className="text-xs text-blue-400 whitespace-nowrap mt-0.5 flex items-center gap-1.5 truncate" title={order.customerEmail}>
+                  <span className="text-xs sm:text-sm text-blue-400 flex items-center gap-1.5" title={order.customerEmail}>
                     <Mail className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                     <span>{order.customerEmail}</span>
-                  </p>
+                  </span>
                 )}
                 {(order.phoneNumber || order.phone) && (
-                  <p className="text-xs text-blue-400 font-mono whitespace-nowrap mt-0.5 flex items-center gap-1.5">
+                  <span className="text-xs sm:text-sm text-blue-400 font-mono flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                     <span>{order.phoneNumber || order.phone}</span>
-                  </p>
+                  </span>
                 )}
               </div>
             </div>
+          </div>
 
+          {/* 2x1 Grid for Total Units & Total Amount */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-background/60 border border-white/5 rounded-xl p-3.5 flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-gray-400">
                 <Package className="w-4 h-4 text-amber-400" />
@@ -337,32 +342,15 @@ export function OrderDetailsDialog({
 
 
 
-            {order.status === 'Shipped' && onStatusChange && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onStatusChange(order._id, 'Delayed');
-                }}
-                className="px-3.5 py-2 rounded-lg text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition-colors flex items-center gap-1.5"
+            {(order.status === 'Shipped' || order.status === 'Delayed') && (
+              <Link
+                href={`/shipments?orderId=${order._id}`}
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-lg text-sm font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 transition-colors flex items-center gap-1.5"
               >
-                <Clock className="w-3.5 h-3.5" />
-                Mark Delayed
-              </button>
-            )}
-
-            {order.status === 'Delayed' && onStatusChange && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onStatusChange(order._id, 'Delivered');
-                }}
-                className="px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors flex items-center gap-1.5"
-              >
-                <Check className="w-3.5 h-3.5" />
-                Mark Delivered
-              </button>
+                <Truck className="w-3.5 h-3.5" />
+                Manage in Shipments
+              </Link>
             )}
 
             {(order.status === 'Created' || order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delayed') && onStatusChange && (

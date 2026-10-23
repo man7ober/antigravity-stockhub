@@ -12,7 +12,6 @@ import {
   ShoppingCart,
   User,
   Package,
-  FileText,
   Loader2
 } from 'lucide-react';
 import { validateEmail, validatePhoneNumber } from '@/lib/validation';
@@ -30,7 +29,6 @@ export default function CreateOrderPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [notes, setNotes] = useState('');
 
   const [emailError, setEmailError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -158,7 +156,6 @@ export default function CreateOrderPage() {
           customerEmail: customerEmail.trim(),
           phoneNumber: phoneNumber.trim(),
           phone: phoneNumber.trim(),
-          notes: notes.trim() || undefined,
           items: items.map((i) => ({
             inventoryItemId: i.inventoryItemId,
             quantity: Number(i.quantity),
@@ -315,20 +312,6 @@ export default function CreateOrderPage() {
                 </p>
               )}
             </div>
-          </div>
-
-          {/* Optional Order Notes */}
-          <div className="mt-4 pt-4 border-t border-white/5">
-            <label className="block text-xs font-medium text-gray-400 mb-1 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5" /> Order Notes (Optional)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Fragile items, deliver to rear warehouse loading bay 3"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-background border border-white/10 rounded-lg px-3.5 py-2 text-white placeholder-gray-500 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"
-            />
           </div>
         </div>
 

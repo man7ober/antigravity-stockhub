@@ -183,7 +183,7 @@ export const seedDummyData = async (exitOnComplete = false) => {
 
     // 5. Shipments (30)
     const shipmentDocs = [];
-    const shipmentStatuses = ['Preparing', 'In Transit', 'Delivered', 'Delayed'];
+    const shipmentStatuses = ['Preparing', 'In Transit', 'Delivered', 'In Transit'];
     const carriers = ['FedEx', 'UPS', 'DHL', 'USPS'];
 
     // Pick first 30 orders to attach shipments to

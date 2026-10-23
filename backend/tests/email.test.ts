@@ -103,24 +103,22 @@ describe('StockHub Email Functionality Integration Tests', () => {
     const sentEmails = getSentEmails();
     expect(sentEmails.length).toBe(1);
 
-    // Verify confirmation was sent to the user/customer with "Created & In Process"
+    // Verify confirmation was sent to the user/customer with "Order Confirmation"
     const customerMail = sentEmails.find((m) => m.to === 'purchasing@acme.com');
     expect(customerMail).toBeDefined();
-    expect(customerMail!.subject).toContain(`[StockHub] Order Created & In Process: ${res.body.orderNumber}`);
+    expect(customerMail!.subject).toContain(`[StockHub] Order Confirmation: ${res.body.orderNumber}`);
     expect(customerMail!.html).toContain(res.body.orderNumber);
     expect(customerMail!.html).toContain('Acme Logistics Co.');
     expect(customerMail!.html).toContain('Wireless Barcode Scanner');
-    expect(customerMail!.html).toContain('Created &amp; In Process');
+    expect(customerMail!.html).toContain('Order Created');
     expect(customerMail!.text).toContain('$360.00');
 
-    // Verify warehouse team was NOT sent an email
-    const warehouseMail = sentEmails.find(
-      (m) => m.to === (process.env.WAREHOUSE_EMAIL || 'warehouse@stockhub.com')
-    );
-    expect(warehouseMail).toBeUndefined();
+    // Verify warehouse team was NOT sent an email (only the customer received an email)
+    const nonCustomerMails = sentEmails.filter((m) => m.to !== 'purchasing@acme.com');
+    expect(nonCustomerMails.length).toBe(0);
   });
 
-  it('2. should NOT send a separate email when order transitions to Processing (initial email already covers Created & In Process)', async () => {
+  it('2. should send an email to the customer when the order is processed', async () => {
     const item = await InventoryItem.create({
       name: 'Label Thermal Printer',
       SKU: `SKU-PRINT-${Date.now()}`,
@@ -131,7 +129,7 @@ describe('StockHub Email Functionality Integration Tests', () => {
       unitCost: 250,
     });
 
-    // Create order -> sends initial Created & In Process email
+    // Create order -> sends initial Created confirmation email
     const orderRes = await request(app)
       .post('/api/v1/orders')
       .set('Cookie', `token=${token}`)
@@ -155,9 +153,13 @@ describe('StockHub Email Functionality Integration Tests', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    // Zero emails should be sent when advancing to Processing
+    // Email should be sent to customer when order is in processing
     const sentEmails = getSentEmails();
-    expect(sentEmails.length).toBe(0);
+    expect(sentEmails.length).toBe(1);
+    const processMail = sentEmails.find((m) => m.to === 'orders@stark.com');
+    expect(processMail).toBeDefined();
+    expect(processMail!.subject).toContain(`[StockHub] Order In Process: ${orderRes.body.orderNumber}`);
+    expect(processMail!.html).toContain('actively being processed');
   });
 
   it('3. should send an email to the customer once the order is shipped', async () => {
@@ -206,7 +208,7 @@ describe('StockHub Email Functionality Integration Tests', () => {
     expect(customerMail!.html).toContain('Default Carrier');
   });
 
-  it('4. should send an email to the customer once the order is marked delayed', async () => {
+  it('4. should NOT send an email to the customer when the order is marked delayed (not in 5 lifecycle steps)', async () => {
     const item = await InventoryItem.create({
       name: 'Cargo Straps Heavy Duty',
       SKU: `SKU-STRAP-${Date.now()}`,
@@ -244,12 +246,9 @@ describe('StockHub Email Functionality Integration Tests', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
+    // No email should be sent for Delayed status
     const sentEmails = getSentEmails();
-    const customerMail = sentEmails.find((m) => m.to === 'oliver@queen.com' && m.subject.includes('Delayed'));
-    expect(customerMail).toBeDefined();
-    expect(customerMail!.subject).toContain(`[StockHub] Delivery Update - Order Delayed: ${orderRes.body.orderNumber}`);
-    expect(customerMail!.html).toContain('experiencing an unexpected delay');
-    expect(customerMail!.html).toContain('Delayed');
+    expect(sentEmails.length).toBe(0);
   });
 
   it('5. should send an email to the customer once the order is delivered', async () => {
@@ -338,7 +337,7 @@ describe('StockHub Email Functionality Integration Tests', () => {
     expect(customerMail!.html).toContain('Cancelled');
   });
 
-  it('7. should notify customer when shipment status transitions to In Transit, Delayed, or Delivered', async () => {
+  it('7. should notify customer when shipment status transitions to In Transit (Shipped) or Delivered, but NOT on Delayed', async () => {
     const item = await InventoryItem.create({
       name: 'Pallet Jack 5000lb',
       SKU: `SKU-JACK-${Date.now()}`,
@@ -379,7 +378,7 @@ describe('StockHub Email Functionality Integration Tests', () => {
 
     clearSentEmails();
 
-    // 1. Update shipment to 'In Transit' -> should trigger Shipped notification to customer with tracking number
+    // 1. Update shipment to 'In Transit' -> triggers Shipped notification to customer
     const transitRes = await request(app)
       .patch(`/api/v1/shipments/${shipmentId}/status`)
       .set('Cookie', `token=${token}`)
@@ -397,7 +396,7 @@ describe('StockHub Email Functionality Integration Tests', () => {
 
     clearSentEmails();
 
-    // 2. Update shipment to 'Delayed' -> should trigger Delayed notification to customer
+    // 2. Update shipment to 'Delayed' -> does NOT send an email
     const delayShipRes = await request(app)
       .patch(`/api/v1/shipments/${shipmentId}/status`)
       .set('Cookie', `token=${token}`)
@@ -407,14 +406,11 @@ describe('StockHub Email Functionality Integration Tests', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     sentEmails = getSentEmails();
-    let delayMail = sentEmails.find((m) => m.to === 'procurement@cyberdyne.com');
-    expect(delayMail).toBeDefined();
-    expect(delayMail!.subject).toContain(`[StockHub] Delivery Update - Order Delayed: ${orderRes.body.orderNumber}`);
-    expect(delayMail!.html).toContain('experiencing an unexpected delay');
+    expect(sentEmails.length).toBe(0);
 
     clearSentEmails();
 
-    // 3. Update shipment to 'Delivered' -> should trigger Delivered notification to customer
+    // 3. Update shipment to 'Delivered' -> triggers Delivered notification to customer
     const deliveredRes = await request(app)
       .patch(`/api/v1/shipments/${shipmentId}/status`)
       .set('Cookie', `token=${token}`)

@@ -84,7 +84,11 @@ export function ShipmentDetailsDialog({
     },
   };
 
-  const currentStatusStyle = statusStyles[shipment.status] || {
+  const effectiveStatus = (shipment.status === 'Delayed' || shipment.status === 'delayed' || shipment.status === 'in-delayed')
+    ? 'In Transit'
+    : shipment.status;
+
+  const currentStatusStyle = statusStyles[effectiveStatus] || {
     badge: 'bg-gray-800 text-gray-300 border border-gray-700',
     dot: 'bg-gray-400'
   };
@@ -116,7 +120,7 @@ export function ShipmentDetailsDialog({
         hour: '2-digit',
         minute: '2-digit'
       })
-    : (shipment.status === 'Delivered' ? 'Delivered' : 'Pending Delivery');
+    : (effectiveStatus === 'Delivered' ? 'Delivered' : 'Pending Delivery');
 
   const order = shipment.orderId && typeof shipment.orderId === 'object' ? shipment.orderId : null;
   const orderNumber = order?.orderNumber || (typeof shipment.orderId === 'string' ? shipment.orderId : 'N/A');
@@ -154,7 +158,7 @@ export function ShipmentDetailsDialog({
                 </button>
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${currentStatusStyle.badge}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${currentStatusStyle.dot}`}></span>
-                  {shipment.status}
+                  {effectiveStatus}
                 </span>
               </div>
               <p className="text-xs text-gray-400 mt-1 flex items-center gap-1.5">
@@ -251,9 +255,9 @@ export function ShipmentDetailsDialog({
               {/* Active Progress Line */}
               <div 
                 className={`absolute left-6 top-4 -translate-y-1/2 h-0.5 z-0 transition-all duration-300 ${
-                  shipment.status === 'Delivered'
+                  effectiveStatus === 'Delivered'
                     ? 'right-6 bg-emerald-500'
-                    : ['In Transit', 'Delayed'].includes(shipment.status)
+                    : effectiveStatus === 'In Transit'
                     ? 'right-1/2 bg-primary'
                     : 'w-0'
                 }`}
@@ -263,7 +267,7 @@ export function ShipmentDetailsDialog({
                 {/* Step 1: Preparing */}
                 <div className="flex flex-col items-center">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border transition-colors bg-[#0f172a] ${
-                    ['Preparing', 'In Transit', 'Delivered'].includes(shipment.status)
+                    ['Preparing', 'In Transit', 'Delivered'].includes(effectiveStatus)
                       ? 'border-primary text-primary shadow-[0_0_12px_rgba(30,96,240,0.3)]'
                       : 'border-white/10 text-gray-500'
                   }`}>
@@ -275,16 +279,14 @@ export function ShipmentDetailsDialog({
                 {/* Step 2: In Transit */}
                 <div className="flex flex-col items-center">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border transition-colors bg-[#0f172a] ${
-                    ['In Transit', 'Delivered'].includes(shipment.status)
+                    ['In Transit', 'Delivered'].includes(effectiveStatus)
                       ? 'border-primary text-primary shadow-[0_0_12px_rgba(30,96,240,0.3)]'
-                      : shipment.status === 'Delayed'
-                      ? 'border-amber-500 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
                       : 'border-white/10 text-gray-500'
                   }`}>
                     2
                   </div>
                   <span className="text-xs text-gray-300 mt-1.5 font-medium">
-                    {shipment.status === 'Delayed' ? 'Delayed' : 'In Transit'}
+                    In Transit
                   </span>
                 </div>
 
@@ -436,57 +438,8 @@ export function ShipmentDetailsDialog({
               </>
             )}
 
-            {shipment.status === 'In Transit' && onStatusChange && (
+            {effectiveStatus === 'In Transit' && onStatusChange && (
               <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onStatusChange(shipment._id, 'Delivered');
-                  }}
-                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors flex items-center gap-1.5"
-                >
-                  <CheckCircle className="w-3.5 h-3.5" />
-                  Mark Delivered
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onStatusChange(shipment._id, 'Delayed');
-                  }}
-                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition-colors flex items-center gap-1.5"
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  Mark Delayed
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onStatusChange(shipment._id, 'Cancelled');
-                  }}
-                  className="px-3 py-2 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/10 border border-red-500/20 transition-colors flex items-center gap-1.5"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  Cancel Shipment
-                </button>
-              </>
-            )}
-
-            {shipment.status === 'Delayed' && onStatusChange && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onStatusChange(shipment._id, 'In Transit');
-                  }}
-                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 transition-colors flex items-center gap-1.5"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  Resume Transit
-                </button>
                 <button
                   type="button"
                   onClick={() => {

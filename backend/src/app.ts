@@ -63,6 +63,19 @@ const connectWithRetry = async () => {
           await seedDummyData(false);
           console.log('Initial warehouse data auto-seeded successfully!');
         }
+
+        // Migrate any shipments with status 'Delayed' to 'In Transit'
+        try {
+          const migRes = await mongoose.connection.collection('shipments').updateMany(
+            { status: { $regex: /^delayed$/i } },
+            { $set: { status: 'In Transit' } }
+          );
+          if (migRes.modifiedCount > 0) {
+            console.log(`Migrated ${migRes.modifiedCount} shipments with status "Delayed" to "In Transit"`);
+          }
+        } catch (migErr) {
+          console.error('Error migrating Delayed shipments:', migErr);
+        }
       } catch (seedErr) {
         console.error('Error verifying default admin / initial seed:', seedErr);
       }

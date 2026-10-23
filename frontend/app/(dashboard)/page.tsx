@@ -291,7 +291,7 @@ export default function Dashboard() {
               <Package className="w-5 h-5 text-gray-400" />
               <h2 className="text-lg font-semibold text-white">Recent Orders</h2>
             </div>
-            <Link href="/reports" className="text-primary text-sm font-medium hover:underline">View All</Link>
+            <Link href="/orders" className="text-primary text-sm font-medium hover:underline">View All</Link>
           </div>
           <div className="p-0 overflow-x-auto">
             <table className="w-full text-sm text-left">

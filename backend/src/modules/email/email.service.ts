@@ -20,16 +20,29 @@ export const clearSentEmails = (): void => {
   sentEmailsLog.length = 0;
 };
 
-// Determine default sender and warehouse recipient
-export const getEmailConfig = () => ({
-  from: process.env.EMAIL_FROM || '"StockHub Warehouse" <notifications@stockhub.com>',
-  warehouseEmail: process.env.WAREHOUSE_EMAIL || 'warehouse@stockhub.com',
-  smtpHost: process.env.SMTP_HOST || '',
-  smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
-  smtpSecure: process.env.SMTP_SECURE === 'true',
-  smtpUser: process.env.SMTP_USER || '',
-  smtpPass: process.env.SMTP_PASS || '',
-});
+export const getRandomSenderEmail = (domain = 'stockhub.com'): string => {
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  return `"StockHub Notifications" <notifications-${randomSuffix}@${domain}>`;
+};
+
+// Determine default sender configuration
+export const getEmailConfig = () => {
+  const rawFrom = process.env.EMAIL_FROM;
+  const isRandomSender = process.env.RANDOM_SENDER_EMAIL === 'true' || rawFrom === 'random';
+  const defaultFrom = isRandomSender
+    ? getRandomSenderEmail()
+    : (rawFrom || '"StockHub Notifications" <notifications@stockhub.com>');
+
+  return {
+    from: defaultFrom,
+    isRandomSender,
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+    smtpSecure: process.env.SMTP_SECURE === 'true',
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPass: process.env.SMTP_PASS || '',
+  };
+};
 
 let transporter: Transporter | null = null;
 
@@ -37,8 +50,9 @@ export const getTransporter = (): Transporter => {
   if (transporter) return transporter;
 
   const config = getEmailConfig();
+  const isTestMode = !config.smtpHost || config.smtpHost === 'test' || config.smtpHost === 'simulated' || process.env.NODE_ENV === 'test';
 
-  if (config.smtpHost && process.env.NODE_ENV !== 'test') {
+  if (!isTestMode) {
     transporter = nodemailer.createTransport({
       host: config.smtpHost,
       port: config.smtpPort,
@@ -70,8 +84,11 @@ export const sendEmail = async (options: {
     const config = getEmailConfig();
     const mailTransporter = getTransporter();
 
+    // Use random sender if enabled, otherwise sanitized sender
+    const sender = config.isRandomSender ? getRandomSenderEmail() : config.from;
+
     const info = await mailTransporter.sendMail({
-      from: config.from,
+      from: sender,
       to: options.to,
       subject: options.subject,
       text: options.text,
@@ -80,7 +97,7 @@ export const sendEmail = async (options: {
 
     const record: SentEmailRecord = {
       to: options.to,
-      from: config.from,
+      from: sender,
       subject: options.subject,
       text: options.text,
       html: options.html,
@@ -89,7 +106,16 @@ export const sendEmail = async (options: {
     };
 
     sentEmailsLog.push(record);
-    console.log(`[Email Service] Sent "${options.subject}" to ${options.to}`);
+
+    const isTestMode = !config.smtpHost || config.smtpHost === 'test' || config.smtpHost === 'simulated' || process.env.NODE_ENV === 'test';
+    if (isTestMode) {
+      console.log(`[Email Service - Test Mode] 📧 Simulated customer email dispatch:`);
+      console.log(`  To:      ${options.to}`);
+      console.log(`  From:    ${sender}`);
+      console.log(`  Subject: ${options.subject}`);
+    } else {
+      console.log(`[Email Service] Sent "${options.subject}" to ${options.to} from ${sender}`);
+    }
 
     return { success: true, messageId: info.messageId };
   } catch (error) {
@@ -247,23 +273,17 @@ const renderEmailLayout = (title: string, badge: string, contentHtml: string, ba
 </html>
 `;
 
-/**
- * 1. Warehouse Notification: Deprecated and permanently disabled.
- * The system sends emails only to users (customers) and never to the warehouse team.
- */
-export const sendOrderCreatedToWarehouse = async (
-  order: IOrder,
-  _itemsDetails?: Array<{ name?: string; SKU?: string; quantity: number; unitPrice: number }>
-): Promise<{ success: boolean; skipped: boolean }> => {
-  console.log(`[Email Service] Warehouse team email skipped for order ${order.orderNumber} (notifications sent exclusively to users).`);
-  return { success: true, skipped: true };
-};
-
-export type CustomerOrderStatus = 'Created' | 'Processing' | 'Shipped' | 'Delayed' | 'Delivered' | 'Cancelled';
+export type CustomerOrderStatus = 'Created' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
 
 /**
- * 2. Notification to Customer on Order Lifecycle Updates:
- * Supported statuses: Created, Processing, Shipped, Delayed, Delivered, Cancelled
+ * Notification to Customer on Order Lifecycle Updates:
+ * Exclusively sent to customers (customerEmail). No emails are sent to warehouse staff.
+ * 5 Lifecycle Email Steps:
+ * 1. When the order is created
+ * 2. When order is processed
+ * 3. When order is shipped
+ * 4. When order is delivered
+ * 5. When order is cancelled
  */
 export const sendOrderStatusUpdateToCustomer = async (
   order: IOrder,
@@ -281,6 +301,12 @@ export const sendOrderStatusUpdateToCustomer = async (
     return { success: true, skipped: true };
   }
 
+  // Only the 5 specified steps send emails to customers
+  if (!['Created', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].includes(newStatus)) {
+    console.log(`[Email Service] Status "${newStatus}" does not trigger customer email. Skipping.`);
+    return { success: true, skipped: true };
+  }
+
   const recipient = order.customerEmail.trim();
 
   let subject = '';
@@ -289,71 +315,67 @@ export const sendOrderStatusUpdateToCustomer = async (
   let headline = '';
   let messageBody = '';
 
+  const carrier = extraDetails?.carrier || 'Standard Carrier';
+  const trackingNumber = extraDetails?.trackingNumber || 'Available shortly';
+  const dispatchDate = extraDetails?.dispatchDate 
+    ? new Date(extraDetails.dispatchDate).toLocaleDateString() 
+    : new Date().toLocaleDateString();
+
   switch (newStatus) {
     case 'Created':
-      subject = `[StockHub] Order Created & In Process: ${order.orderNumber}`;
-      badge = 'Created & In Process';
+      // Step 1: When the order is created
+      subject = `[StockHub] Order Confirmation: ${order.orderNumber}`;
+      badge = 'Order Created';
       badgeColor = '#0284c7';
-      headline = 'Your order is created and in process!';
+      headline = 'Your order has been received!';
       messageBody = `
         <p>Hi <strong>${order.customerName}</strong>,</p>
-        <p>Thank you for choosing StockHub! Your order <strong>${order.orderNumber}</strong> has been successfully created and is now in process with our fulfillment team.</p>
+        <p>Thank you for choosing StockHub! Your order <strong>${order.orderNumber}</strong> has been successfully placed and received by our fulfillment center.</p>
         <div class="info-card">
           <div class="info-row"><span class="info-label">Order Number:</span><span class="info-value" style="font-family:monospace; color:#38bdf8;">${order.orderNumber}</span></div>
-          <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#38bdf8;">Created &amp; In Process</span></div>
+          <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#38bdf8;">Order Created</span></div>
           <div class="info-row"><span class="info-label">Order Date:</span><span class="info-value">${new Date(order.createdAt || Date.now()).toLocaleString()}</span></div>
           ${(order.phoneNumber || order.phone) ? `<div class="info-row"><span class="info-label">Contact Phone:</span><span class="info-value">${order.phoneNumber || order.phone}</span></div>` : ''}
           ${order.notes ? `<div class="info-row"><span class="info-label">Notes:</span><span class="info-value">${order.notes}</span></div>` : ''}
         </div>
-        <p>Our warehouse team is picking, verifying, and preparing your items. You will receive further email notifications as your order ships and delivers.</p>
+        <p>Our fulfillment team is queuing your items. You will receive an update once processing begins.</p>
       `;
       break;
 
     case 'Processing':
-      // Processing status update email is omitted; initial order email already states "Created and in process"
-      console.log(`[Email Service] Status "Processing" notification skipped for order ${order.orderNumber} (initial email covers Created & In Process).`);
-      return { success: true, skipped: true };
-
-    case 'Shipped':
-      subject = `[StockHub] Your Order Has Shipped: ${order.orderNumber}`;
-      badge = 'Shipped & In Transit';
-      badgeColor = '#6366f1';
-      headline = 'Your items are on the way!';
-      const carrier = extraDetails?.carrier || 'Standard Courier';
-      const trackingNumber = extraDetails?.trackingNumber || 'Available shortly';
-      const dispatchDate = extraDetails?.dispatchDate 
-        ? new Date(extraDetails.dispatchDate).toLocaleDateString() 
-        : new Date().toLocaleDateString();
-
+      // Step 2: When order is processed
+      subject = `[StockHub] Order In Process: ${order.orderNumber}`;
+      badge = 'Processing';
+      badgeColor = '#3b82f6';
+      headline = 'Your order is now being processed!';
       messageBody = `
         <p>Hi <strong>${order.customerName}</strong>,</p>
-        <p>Great news! Your order <strong>${order.orderNumber}</strong> has been dispatched from our warehouse and is on its way to you.</p>
+        <p>Great news! Your order <strong>${order.orderNumber}</strong> is now actively being processed by our warehouse fulfillment team.</p>
+        <div class="info-card">
+          <div class="info-row"><span class="info-label">Order Number:</span><span class="info-value" style="font-family:monospace; color:#38bdf8;">${order.orderNumber}</span></div>
+          <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#60a5fa;">Processing</span></div>
+          <div class="info-row"><span class="info-label">Order Total:</span><span class="info-value">$${Number(order.totalAmount || 0).toFixed(2)}</span></div>
+        </div>
+        <p>Your items have been allocated, inspected, and are currently being carefully packed for shipping.</p>
+      `;
+      break;
+
+    case 'Shipped':
+      // Step 3: When order is shipped
+      subject = `[StockHub] Your Order Has Shipped: ${order.orderNumber}`;
+      badge = 'Shipped';
+      badgeColor = '#6366f1';
+      headline = 'Your items have been shipped!';
+      messageBody = `
+        <p>Hi <strong>${order.customerName}</strong>,</p>
+        <p>Exciting news! Your order <strong>${order.orderNumber}</strong> has been packaged, labeled, and dispatched from our warehouse.</p>
         
         <div class="info-card">
           <div class="info-row"><span class="info-label">Carrier:</span><span class="info-value" style="color:#38bdf8;">${carrier}</span></div>
           <div class="info-row"><span class="info-label">Tracking Number:</span><span class="info-value" style="font-family:monospace; color:#4ade80;">${trackingNumber}</span></div>
           <div class="info-row"><span class="info-label">Dispatch Date:</span><span class="info-value">${dispatchDate}</span></div>
         </div>
-        <p>You can track the delivery progress using the tracking number above through ${carrier}.</p>
-      `;
-      break;
-
-    case 'Delayed':
-      subject = `[StockHub] Delivery Update - Order Delayed: ${order.orderNumber}`;
-      badge = 'Delayed';
-      badgeColor = '#f59e0b';
-      headline = 'Delivery update for your order';
-      messageBody = `
-        <p>Hi <strong>${order.customerName}</strong>,</p>
-        <p>We are writing to inform you that your order <strong>${order.orderNumber}</strong> is currently experiencing an unexpected delay.</p>
-        
-        <div class="info-card">
-          <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#f59e0b;">Delayed</span></div>
-          ${extraDetails?.carrier ? `<div class="info-row"><span class="info-label">Carrier:</span><span class="info-value" style="color:#38bdf8;">${extraDetails.carrier}</span></div>` : ''}
-          ${extraDetails?.trackingNumber ? `<div class="info-row"><span class="info-label">Tracking Number:</span><span class="info-value" style="font-family:monospace; color:#4ade80;">${extraDetails.trackingNumber}</span></div>` : ''}
-          <div class="info-row"><span class="info-label">Order Total:</span><span class="info-value">$${Number(order.totalAmount || 0).toFixed(2)}</span></div>
-        </div>
-        <p>Our warehouse and logistics teams are coordinating with the carrier to resolve this delay as quickly as possible. We apologize for the inconvenience and will provide further updates as they become available.</p>
+        <p>Your package has departed the warehouse and is moving toward your destination.</p>
       `;
       break;
 

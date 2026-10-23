@@ -63,6 +63,83 @@ describe('API Integration Tests', () => {
     token = cookie.split(';')[0]?.split('=')[1] || '';
   });
 
+  it('should sign up a new user successfully and return auth token', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/signup')
+      .send({
+        name: 'New Warehouse User',
+        email: 'newuser@stockhub.com',
+        password: 'securePassword123'
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.email).toBe('newuser@stockhub.com');
+    expect(res.body.name).toBe('New Warehouse User');
+    expect(res.body.token).toBeDefined();
+    expect(res.headers['set-cookie']).toBeDefined();
+  });
+
+  it('should reject signup with already registered email', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/signup')
+      .send({
+        name: 'Duplicate User',
+        email: 'newuser@stockhub.com',
+        password: 'password123'
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('already registered');
+  });
+
+  it('should reject signup with invalid data (short password / invalid email)', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/signup')
+      .send({
+        name: 'A',
+        email: 'invalid-email',
+        password: '123'
+      });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('should allow login with the newly signed up user', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'newuser@stockhub.com',
+        password: 'securePassword123'
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.email).toBe('newuser@stockhub.com');
+    expect(res.body.token).toBeDefined();
+  });
+
+  it('should update password without requiring current password', async () => {
+    const res = await request(app)
+      .put('/api/v1/auth/password')
+      .set('Cookie', `token=${token}`)
+      .send({
+        newPassword: 'brandNewPassword123'
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated successfully');
+
+    // Verify login works with new password
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'test@admin.com',
+        password: 'brandNewPassword123'
+      });
+    expect(loginRes.status).toBe(200);
+  });
+
+
+
   it('should reject unauthenticated access to inventory', async () => {
     const res = await request(app).get('/api/v1/inventory');
     expect(res.status).toBe(401);

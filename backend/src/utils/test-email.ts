@@ -9,18 +9,34 @@ const run = async () => {
   const config = getEmailConfig();
   console.log('=== StockHub Email Configuration Diagnostics ===');
   console.log('EMAIL_FROM:     ', config.from);
-  console.log('WAREHOUSE_EMAIL:', config.warehouseEmail);
-  console.log('SMTP_HOST:      ', config.smtpHost || '(NOT SET - currently running in mock/stream mode)');
+  console.log('RANDOM_SENDER:  ', config.isRandomSender);
+  console.log('SMTP_HOST:      ', config.smtpHost || '(NOT SET - running in test/stream mode)');
   console.log('SMTP_PORT:      ', config.smtpPort);
   console.log('SMTP_SECURE:    ', config.smtpSecure);
   console.log('SMTP_USER:      ', config.smtpUser ? config.smtpUser : '(NOT SET)');
   console.log('SMTP_PASS:      ', config.smtpPass ? '******' : '(NOT SET)');
   console.log('================================================');
 
-  if (!config.smtpHost) {
-    console.log('\n⚠️  No SMTP_HOST specified.');
-    console.log('Emails are operating in MOCK/STREAM MODE (logged to console, but not delivered to real inboxes).');
-    console.log('To send real emails to your inbox, configure SMTP_HOST, SMTP_USER, and SMTP_PASS in .env.');
+  const isTestMode = !config.smtpHost || config.smtpHost === 'test' || config.smtpHost === 'simulated';
+  if (isTestMode) {
+    console.log('\nℹ️  Running in TEST EMAIL MODE (No external SMTP server or personal Gmail account).');
+    console.log('Emails are simulated with a random/safe test sender address and logged safely.');
+    const targetEmail = process.argv[2] || 'customer-test@example.com';
+    console.log(`\nSimulating test verification lifecycle email to: ${targetEmail}...`);
+    const result = await sendEmail({
+      to: targetEmail,
+      subject: '[StockHub] Lifecycle Test Email',
+      text: 'This is a simulated test lifecycle email from StockHub Warehouse Management System.',
+      html: '<div style="font-family:sans-serif;padding:20px;background:#0f172a;color:#f8fafc;border-radius:8px;">' +
+        '<h2 style="color:#38bdf8;">StockHub Test Email Verification</h2>' +
+        '<p>Test email mode is active and functioning properly without using personal email credentials.</p>' +
+        '</div>'
+    });
+    if (result.success) {
+      console.log(`\n✅ Test lifecycle email simulated successfully! Message ID: ${result.messageId}`);
+    } else {
+      console.error(`❌ Failed:`, result.error);
+    }
     return;
   }
 
@@ -34,7 +50,11 @@ const run = async () => {
     return;
   }
 
-  const targetEmail = process.argv[2] || config.smtpUser || config.warehouseEmail;
+  const targetEmail = process.argv[2] || config.smtpUser;
+  if (!targetEmail) {
+    console.log('❌ No recipient email specified. Provide one as an argument: npm run test:email <email>');
+    return;
+  }
   console.log(`\nSending test verification email to: ${targetEmail}...`);
   const result = await sendEmail({
     to: targetEmail,

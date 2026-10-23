@@ -73,11 +73,11 @@ Rules:
 - **Email Notifications**:
   - Emails are dispatched exclusively to users / customers (`customerEmail`). No emails are sent to the warehouse team.
   - Automatically dispatch branded status update emails to the customer (`customerEmail`):
-    - **Created & In Process** (Order confirmation & item breakdown upon placement, notifying the customer that fulfillment is in process; no separate processing email)
-    - **Shipped** (Carrier and tracking number details)
-    - **Delayed** (Notification of transit / fulfillment delay)
-    - **Delivered** (Delivery arrival confirmation and receipt)
-    - **Cancelled** (Cancellation confirmation and restock notice)
+    1. **Order Created** (Order confirmation & item breakdown upon placement)
+    2. **Order Processed** (Notification that fulfillment, item allocation, and packing are underway)
+    3. **Order Shipped** (Carrier and tracking number details upon dispatch)
+    4. **Order Delivered** (Delivery arrival confirmation and receipt)
+    5. **Order Cancelled** (Cancellation confirmation and restock notice)
 
 
 ### Shipments
@@ -301,8 +301,7 @@ PORT=5000
 FRONTEND_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
 
-# Email Notifications
-WAREHOUSE_EMAIL=warehouse@stockhub.com
+# Email Notifications (dispatched exclusively to customers; no emails sent to warehouse team)
 EMAIL_FROM="StockHub Warehouse" <notifications@stockhub.com>
 SMTP_HOST=
 SMTP_PORT=587
@@ -321,7 +320,7 @@ Never include real credentials in source control.
 - Test order status transitions and stock reservation logic.
 - API-test authentication and CRUD operations.
 - Test inventory search and filtering.
-- Test user-only lifecycle notifications (Created & In Process, Shipped, Delayed, Delivered, Cancelled; verify Processing does not send duplicate email and verify zero emails are dispatched to the warehouse team).
+- Test user-only lifecycle notifications across the 5 steps (Created, Processing, Shipped, Delivered, Cancelled; verify zero emails are dispatched to the warehouse team).
 - Use Playwright for essential end-to-end workflows.
 - Cover error cases, not only successful requests.
 - Use isolated test data and clean it up after tests.

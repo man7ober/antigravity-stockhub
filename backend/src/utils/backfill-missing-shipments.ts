@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 import { Order } from '../modules/orders/order.model';
 import { Shipment } from '../modules/shipments/shipment.model';
-import { generateTrackingNumber } from '../modules/shipments/shipment.util';
+import { generateTrackingNumber } from '../modules/shipments/shipment.utils';
 
 async function backfillMissingShipments() {
   await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/stockhub');

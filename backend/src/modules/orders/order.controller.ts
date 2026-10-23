@@ -4,7 +4,7 @@ import { Order, IOrder, IOrderItem } from './order.model';
 import { InventoryItem } from '../inventory/inventory.model';
 import { StockMovement } from '../inventory/stock-movement.model';
 import { Shipment } from '../shipments/shipment.model';
-import { generateTrackingNumber } from '../shipments/shipment.util';
+import { generateTrackingNumber } from '../shipments/shipment.utils';
 import { AuthRequest } from '../../middleware/auth.middleware';
 import {
   sendOrderStatusUpdateToCustomer
@@ -352,7 +352,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
     } else if (status === 'Delayed') {
       const existingShipment: any = await Shipment.findOne({ orderId: order._id } as any);
       if (existingShipment && existingShipment.status !== 'Delivered' && existingShipment.status !== 'Cancelled') {
-        existingShipment.status = 'Delayed';
+        existingShipment.status = 'In Transit';
         await existingShipment.save();
         shipmentForStatus = existingShipment;
       } else {
@@ -389,9 +389,8 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       );
     }
 
-    // Send customer email on eligible order status changes (Shipped, Delayed, Delivered, Cancelled)
-    // Note: Processing is omitted as the initial email already informs the customer it is Created & In Process
-    if (['Shipped', 'Delayed', 'Delivered', 'Cancelled'].includes(status)) {
+    // Send customer email on order lifecycle status updates (Processing, Shipped, Delivered, Cancelled)
+    if (['Processing', 'Shipped', 'Delivered', 'Cancelled'].includes(status)) {
       try {
         const popOrder = await Order.findById(order._id).populate('items.inventoryItemId', 'name SKU');
         if (popOrder) {
