@@ -2,7 +2,7 @@
 
 A full-stack Warehouse Management System with a dark-themed dashboard for managing inventory, orders, shipments, suppliers, and reports.
 
-![Dashboard Reference](dashboard-reference.png)
+![StockHub Dashboard](app-preview.png)
 
 ## Features
 
