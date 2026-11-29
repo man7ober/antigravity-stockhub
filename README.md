@@ -1,6 +1,6 @@
 # StockHub
 
-A full-stack Warehouse Management System with a dark-themed dashboard for managing inventory, orders, shipments, suppliers, and reports.
+A full-stack Warehouse Management System for managing inventory, orders, shipments, suppliers, and reports.
 
 ![Dashboard Reference](dashboard-reference.png)
 
