@@ -33,6 +33,12 @@ const createOrderSchema = z.object({
   phone: z.string().optional().refine(isValidPhoneFormat, {
     message: 'Phone number must contain between 7 and 15 digits',
   }),
+  customerAddress: z.string().optional(),
+  address: z.string().optional(),
+  state: z.string().optional(),
+  city: z.string().optional(),
+  pincode: z.string().optional(),
+  pinCode: z.string().optional(),
   notes: z.string().optional(),
   items: z.array(orderItemSchema).min(1, 'Order must contain at least one item'),
 });
@@ -54,7 +60,12 @@ export const getOrders = async (req: Request, res: Response): Promise<void> => {
         { customerName: { $regex: search, $options: 'i' } },
         { customerEmail: { $regex: search, $options: 'i' } },
         { phoneNumber: { $regex: search, $options: 'i' } },
-        { phone: { $regex: search, $options: 'i' } }
+        { phone: { $regex: search, $options: 'i' } },
+        { customerAddress: { $regex: search, $options: 'i' } },
+        { address: { $regex: search, $options: 'i' } },
+        { city: { $regex: search, $options: 'i' } },
+        { state: { $regex: search, $options: 'i' } },
+        { pincode: { $regex: search, $options: 'i' } }
       ];
     }
 
@@ -122,6 +133,11 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
 
     const phoneVal = data.phoneNumber || data.phone || '';
     const emailVal = data.customerEmail ? data.customerEmail.trim().toLowerCase() : undefined;
+    const addressVal = (data.customerAddress || data.address || '').trim();
+    const pincodeVal = (data.pincode || data.pinCode || '').trim();
+    const stateVal = (data.state || '').trim();
+    const cityVal = (data.city || '').trim();
+
     const order = await Order.create({
       ...({} as any),
       orderNumber: generateOrderNumber(),
@@ -129,6 +145,12 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       customerEmail: emailVal,
       phoneNumber: phoneVal,
       phone: phoneVal,
+      customerAddress: addressVal,
+      address: addressVal,
+      state: stateVal,
+      city: cityVal,
+      pincode: pincodeVal,
+      pinCode: pincodeVal,
       items: data.items,
       totalAmount,
       notes: data.notes,
@@ -194,6 +216,22 @@ export const updateOrder = async (req: AuthRequest, res: Response): Promise<void
       const pVal = data.phoneNumber || data.phone || '';
       order.phoneNumber = pVal;
       order.phone = pVal;
+    }
+    if (data.customerAddress !== undefined || data.address !== undefined) {
+      const addr = (data.customerAddress || data.address || '').trim();
+      order.customerAddress = addr;
+      order.address = addr;
+    }
+    if (data.state !== undefined) {
+      order.state = data.state.trim();
+    }
+    if (data.city !== undefined) {
+      order.city = data.city.trim();
+    }
+    if (data.pincode !== undefined || data.pinCode !== undefined) {
+      const pin = (data.pincode || data.pinCode || '').trim();
+      order.pincode = pin;
+      order.pinCode = pin;
     }
     if (data.notes !== undefined) {
       order.notes = data.notes;

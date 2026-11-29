@@ -78,6 +78,10 @@ describe('StockHub Email Functionality Integration Tests', () => {
       customerName: 'Acme Logistics Co.',
       customerEmail: 'purchasing@acme.com',
       phoneNumber: '+1 (555) 345-6789',
+      customerAddress: '742 Evergreen Terrace, Sector 12',
+      state: 'Karnataka',
+      city: 'Bengaluru',
+      pincode: '560001',
       notes: 'Please expedite delivery for urgent project.',
       items: [
         {
@@ -96,6 +100,10 @@ describe('StockHub Email Functionality Integration Tests', () => {
     expect(res.status).toBe(201);
     expect(res.body.orderNumber).toBeDefined();
     expect(res.body.customerEmail).toBe('purchasing@acme.com');
+    expect(res.body.customerAddress).toBe('742 Evergreen Terrace, Sector 12');
+    expect(res.body.state).toBe('Karnataka');
+    expect(res.body.city).toBe('Bengaluru');
+    expect(res.body.pincode).toBe('560001');
 
     // Give asynchronous email promise micro-tick to complete
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -111,6 +119,14 @@ describe('StockHub Email Functionality Integration Tests', () => {
     expect(customerMail!.html).toContain('Acme Logistics Co.');
     expect(customerMail!.html).toContain('Wireless Barcode Scanner');
     expect(customerMail!.html).toContain('Order Created');
+    expect(customerMail!.html).toContain('742 Evergreen Terrace, Sector 12');
+    expect(customerMail!.html).toContain('Karnataka');
+    expect(customerMail!.html).toContain('Bengaluru');
+    expect(customerMail!.html).toContain('560001');
+    expect(customerMail!.text).toContain('742 Evergreen Terrace, Sector 12');
+    expect(customerMail!.text).toContain('Karnataka');
+    expect(customerMail!.text).toContain('Bengaluru');
+    expect(customerMail!.text).toContain('560001');
     expect(customerMail!.text).toContain('$360.00');
 
     // Verify warehouse team was NOT sent an email (only the customer received an email)

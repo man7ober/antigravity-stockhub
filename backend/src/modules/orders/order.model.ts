@@ -12,6 +12,12 @@ export interface IOrder extends Document {
   customerEmail?: string;
   phoneNumber?: string;
   phone?: string;
+  customerAddress?: string;
+  address?: string;
+  state?: string;
+  city?: string;
+  pincode?: string;
+  pinCode?: string;
   items: IOrderItem[];
   status: 'Created' | 'Processing' | 'Shipped' | 'Delayed' | 'Delivered' | 'Cancelled';
   totalAmount: number;
@@ -33,6 +39,12 @@ const orderSchema = new Schema<IOrder>({
   customerEmail: { type: String, trim: true, lowercase: true },
   phoneNumber: { type: String },
   phone: { type: String },
+  customerAddress: { type: String, trim: true },
+  address: { type: String, trim: true },
+  state: { type: String, trim: true },
+  city: { type: String, trim: true },
+  pincode: { type: String, trim: true },
+  pinCode: { type: String, trim: true },
   items: [orderItemSchema],
   status: { type: String, enum: ['Created', 'Processing', 'Shipped', 'Delayed', 'Delivered', 'Cancelled'], default: 'Created' },
   totalAmount: { type: Number, required: true, default: 0 },

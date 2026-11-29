@@ -10,6 +10,7 @@ import inventoryRoutes from './modules/inventory/inventory.routes';
 import orderRoutes from './modules/orders/order.routes';
 import shipmentRoutes from './modules/shipments/shipment.routes';
 import supplierRoutes from './modules/suppliers/supplier.routes';
+import deliveryPartnerRoutes from './modules/delivery-partners/delivery-partner.routes';
 import reportRoutes from './modules/reports/report.routes';
 import dashboardRoutes from './modules/dashboard/dashboard.routes';
 import path from 'path';
@@ -101,6 +102,7 @@ app.use('/api/v1/inventory', inventoryRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/shipments', shipmentRoutes);
 app.use('/api/v1/suppliers', supplierRoutes);
+app.use('/api/v1/delivery-partners', deliveryPartnerRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 

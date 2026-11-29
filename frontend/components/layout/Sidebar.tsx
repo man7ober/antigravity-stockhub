@@ -8,6 +8,7 @@ import {
   Package,
   ShoppingCart,
   Truck,
+  Bike,
   Users,
   FileText,
   Settings,
@@ -20,6 +21,7 @@ const navItems = [
   { name: 'Inventory', href: '/inventory', icon: Package },
   { name: 'Orders', href: '/orders', icon: ShoppingCart },
   { name: 'Shipments', href: '/shipments', icon: Truck },
+  { name: 'Delivery Partner', href: '/delivery-partners', icon: Bike },
   { name: 'Suppliers', href: '/suppliers', icon: Users },
   { name: 'Reports', href: '/reports', icon: FileText },
   { name: 'Settings', href: '/settings', icon: Settings },
@@ -83,7 +85,7 @@ export function Sidebar() {
             href={item.href}
             className={cn(
               "flex items-center gap-3.5 px-4 py-3 rounded-lg text-base font-medium transition-colors",
-              pathname === item.href
+              (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href)) || (item.name === 'Delivery Partner' && pathname.startsWith('/delivery-partner')))
                 ? "bg-primary text-white"
                 : "hover:bg-card hover:text-white"
             )}

@@ -17,7 +17,8 @@ import {
   PackageOpen, 
   XCircle,
   Clock,
-  Truck
+  Truck,
+  MapPin
 } from 'lucide-react';
 
 interface OrderDetailsDialogProps {
@@ -154,31 +155,50 @@ export function OrderDetailsDialog({
 
         {/* Modal Body */}
         <div className="p-6 space-y-6 max-h-[calc(85vh-180px)] overflow-y-auto custom-scrollbar">
-          {/* Customer Card - Spanning Full Width Row */}
-          <div className="bg-background/60 border border-white/5 rounded-xl p-3.5 flex items-center gap-3.5">
-            <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-gray-400">
-              <User className="w-4 h-4 text-blue-400" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-1">Customer</p>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
-                <span className="font-semibold text-white" title={order.customerName}>
-                  {order.customerName || 'N/A'}
-                </span>
-                {order.customerEmail && (
-                  <span className="text-xs sm:text-sm text-blue-400 flex items-center gap-1.5" title={order.customerEmail}>
-                    <Mail className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span>{order.customerEmail}</span>
+          {/* Customer & Delivery Address Card */}
+          <div className="bg-background/60 border border-white/5 rounded-xl p-3.5 space-y-3">
+            <div className="flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-gray-400">
+                <User className="w-4 h-4 text-blue-400" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-1">Customer</p>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
+                  <span className="font-semibold text-white" title={order.customerName}>
+                    {order.customerName || 'N/A'}
                   </span>
-                )}
-                {(order.phoneNumber || order.phone) && (
-                  <span className="text-xs sm:text-sm text-blue-400 font-mono flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span>{order.phoneNumber || order.phone}</span>
-                  </span>
-                )}
+                  {order.customerEmail && (
+                    <span className="text-xs sm:text-sm text-blue-400 flex items-center gap-1.5" title={order.customerEmail}>
+                      <Mail className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                      <span>{order.customerEmail}</span>
+                    </span>
+                  )}
+                  {(order.phoneNumber || order.phone) && (
+                    <span className="text-xs sm:text-sm text-blue-400 font-mono flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                      <span>{order.phoneNumber || order.phone}</span>
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
+
+            {(order.customerAddress || order.address || order.city || order.state || order.pincode || order.pinCode) && (
+              <div className="pt-2.5 border-t border-white/5 flex items-start gap-2.5 text-xs sm:text-sm text-gray-300">
+                <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium text-gray-400 mr-1.5">Delivery Address:</span>
+                  <span className="text-white">{order.customerAddress || order.address || ''}</span>
+                  {(order.city || order.state || order.pincode || order.pinCode) && (
+                    <span className="text-gray-400">
+                      {order.customerAddress || order.address ? ' • ' : ''}
+                      {[order.city, order.state].filter(Boolean).join(', ')}
+                      {(order.pincode || order.pinCode) ? ` - ${order.pincode || order.pinCode}` : ''}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 2x1 Grid for Total Units & Total Amount */}

@@ -321,6 +321,18 @@ export const sendOrderStatusUpdateToCustomer = async (
     ? new Date(extraDetails.dispatchDate).toLocaleDateString() 
     : new Date().toLocaleDateString();
 
+  const customerAddress = (order as any).customerAddress || (order as any).address || '';
+  const state = (order as any).state || '';
+  const city = (order as any).city || '';
+  const pincode = (order as any).pincode || (order as any).pinCode || '';
+
+  const addressRowsHtml = `
+    ${customerAddress ? `<div class="info-row"><span class="info-label">Customer Address:</span><span class="info-value">${customerAddress}</span></div>` : ''}
+    ${state ? `<div class="info-row"><span class="info-label">State:</span><span class="info-value">${state}</span></div>` : ''}
+    ${city ? `<div class="info-row"><span class="info-label">City:</span><span class="info-value">${city}</span></div>` : ''}
+    ${pincode ? `<div class="info-row"><span class="info-label">Pin Code:</span><span class="info-value">${pincode}</span></div>` : ''}
+  `;
+
   switch (newStatus) {
     case 'Created':
       // Step 1: When the order is created
@@ -336,6 +348,7 @@ export const sendOrderStatusUpdateToCustomer = async (
           <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#38bdf8;">Order Created</span></div>
           <div class="info-row"><span class="info-label">Order Date:</span><span class="info-value">${new Date(order.createdAt || Date.now()).toLocaleString()}</span></div>
           ${(order.phoneNumber || order.phone) ? `<div class="info-row"><span class="info-label">Contact Phone:</span><span class="info-value">${order.phoneNumber || order.phone}</span></div>` : ''}
+          ${addressRowsHtml}
           ${order.notes ? `<div class="info-row"><span class="info-label">Notes:</span><span class="info-value">${order.notes}</span></div>` : ''}
         </div>
         <p>Our fulfillment team is queuing your items. You will receive an update once processing begins.</p>
@@ -355,6 +368,7 @@ export const sendOrderStatusUpdateToCustomer = async (
           <div class="info-row"><span class="info-label">Order Number:</span><span class="info-value" style="font-family:monospace; color:#38bdf8;">${order.orderNumber}</span></div>
           <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#60a5fa;">Processing</span></div>
           <div class="info-row"><span class="info-label">Order Total:</span><span class="info-value">$${Number(order.totalAmount || 0).toFixed(2)}</span></div>
+          ${addressRowsHtml}
         </div>
         <p>Your items have been allocated, inspected, and are currently being carefully packed for shipping.</p>
       `;
@@ -374,6 +388,7 @@ export const sendOrderStatusUpdateToCustomer = async (
           <div class="info-row"><span class="info-label">Carrier:</span><span class="info-value" style="color:#38bdf8;">${carrier}</span></div>
           <div class="info-row"><span class="info-label">Tracking Number:</span><span class="info-value" style="font-family:monospace; color:#4ade80;">${trackingNumber}</span></div>
           <div class="info-row"><span class="info-label">Dispatch Date:</span><span class="info-value">${dispatchDate}</span></div>
+          ${addressRowsHtml}
         </div>
         <p>Your package has departed the warehouse and is moving toward your destination.</p>
       `;
@@ -395,6 +410,7 @@ export const sendOrderStatusUpdateToCustomer = async (
           <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#4ade80;">Delivered</span></div>
           <div class="info-row"><span class="info-label">Delivered At:</span><span class="info-value">${deliveryTime}</span></div>
           <div class="info-row"><span class="info-label">Order Total:</span><span class="info-value">$${Number(order.totalAmount || 0).toFixed(2)}</span></div>
+          ${addressRowsHtml}
         </div>
         <p>Thank you for choosing StockHub! If you have any questions or need support regarding your delivery, please reach out to our team.</p>
       `;
@@ -412,6 +428,7 @@ export const sendOrderStatusUpdateToCustomer = async (
           <div class="info-row"><span class="info-label">Order Number:</span><span class="info-value" style="font-family:monospace; color:#f87171;">${order.orderNumber}</span></div>
           <div class="info-row"><span class="info-label">Status:</span><span class="info-value" style="color:#ef4444;">Cancelled</span></div>
           <div class="info-row"><span class="info-label">Total Amount:</span><span class="info-value">$${Number(order.totalAmount || 0).toFixed(2)}</span></div>
+          ${addressRowsHtml}
         </div>
         <p>All items from this order have been released back into warehouse inventory. If you did not request this cancellation or have any questions, please contact our support team immediately.</p>
       `;
@@ -509,13 +526,20 @@ export const sendOrderStatusUpdateToCustomer = async (
     ? `\nItems:\n` + resolvedItems.map(i => ` - ${i.name}${i.SKU ? ` (${i.SKU})` : ''} x ${i.quantity} @ $${Number(i.unitPrice || 0).toFixed(2)}`).join('\n') + '\n'
     : '';
 
+  const addressText = [
+    customerAddress ? `Customer Address: ${customerAddress}` : '',
+    state ? `State: ${state}` : '',
+    city ? `City: ${city}` : '',
+    pincode ? `Pin Code: ${pincode}` : '',
+  ].filter(Boolean).join('\n');
+
   const text = `
 StockHub Order Update: ${newStatus}
 Order Number: ${order.orderNumber}
 Customer: ${order.customerName}
 Status: ${newStatus}
 Total Amount: $${Number(order.totalAmount || 0).toFixed(2)}
-
+${addressText ? addressText + '\n' : ''}
 ${extraDetails?.carrier ? `Carrier: ${extraDetails.carrier}\n` : ''}${extraDetails?.trackingNumber ? `Tracking Number: ${extraDetails.trackingNumber}\n` : ''}${itemsText}
 Thank you for your business!
 StockHub Warehouse Team

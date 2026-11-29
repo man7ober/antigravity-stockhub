@@ -12,10 +12,13 @@ import {
   ShoppingCart,
   User,
   Package,
-  Loader2
+  Loader2,
+  MapPin,
+  Building2
 } from 'lucide-react';
 import { validateEmail, validatePhoneNumber } from '@/lib/validation';
 import { SearchableProductSelect } from '@/components/orders/SearchableProductSelect';
+import { INDIAN_STATES, getCitiesForState } from '@/lib/india-locations';
 
 interface OrderItem {
   inventoryItemId: string;
@@ -29,11 +32,24 @@ export default function CreateOrderPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
 
   const [emailError, setEmailError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [stateError, setStateError] = useState<string | null>(null);
+  const [cityError, setCityError] = useState<string | null>(null);
+  const [pincodeError, setPincodeError] = useState<string | null>(null);
+
   const [emailTouched, setEmailTouched] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
+  const [addressTouched, setAddressTouched] = useState(false);
+  const [stateTouched, setStateTouched] = useState(false);
+  const [cityTouched, setCityTouched] = useState(false);
+  const [pincodeTouched, setPincodeTouched] = useState(false);
 
   const [items, setItems] = useState<OrderItem[]>([
     { inventoryItemId: '', quantity: 1, unitPrice: 0 }
@@ -86,6 +102,76 @@ export default function CreateOrderPage() {
     setPhoneError(res.isValid ? null : res.error || 'Phone number is required');
   };
 
+  const handleAddressChange = (val: string) => {
+    setCustomerAddress(val);
+    if (addressTouched) {
+      setAddressError(!val.trim() ? 'Customer address is required' : null);
+    }
+  };
+
+  const handleAddressBlur = () => {
+    setAddressTouched(true);
+    setAddressError(!customerAddress.trim() ? 'Customer address is required' : null);
+  };
+
+  const handleStateChange = (selectedState: string) => {
+    setState(selectedState);
+    if (stateTouched) {
+      setStateError(!selectedState.trim() ? 'Please select a state' : null);
+    }
+    const cities = getCitiesForState(selectedState);
+    if (!cities.includes(city)) {
+      setCity('');
+      if (cityTouched) {
+        setCityError('Please select a city');
+      }
+    }
+  };
+
+  const handleStateBlur = () => {
+    setStateTouched(true);
+    setStateError(!state.trim() ? 'Please select a state' : null);
+  };
+
+  const handleCityChange = (selectedCity: string) => {
+    setCity(selectedCity);
+    if (cityTouched) {
+      setCityError(!selectedCity.trim() ? 'Please select a city' : null);
+    }
+  };
+
+  const handleCityBlur = () => {
+    setCityTouched(true);
+    setCityError(!city.trim() ? 'Please select a city' : null);
+  };
+
+  const handlePincodeChange = (val: string) => {
+    const cleaned = val.replace(/\D/g, '').slice(0, 6);
+    setPincode(cleaned);
+    if (pincodeTouched) {
+      if (!cleaned) {
+        setPincodeError('Pin code is required');
+      } else if (cleaned.length !== 6) {
+        setPincodeError('Pin code must be exactly 6 digits');
+      } else {
+        setPincodeError(null);
+      }
+    }
+  };
+
+  const handlePincodeBlur = () => {
+    setPincodeTouched(true);
+    if (!pincode.trim()) {
+      setPincodeError('Pin code is required');
+    } else if (pincode.trim().length !== 6) {
+      setPincodeError('Pin code must be exactly 6 digits');
+    } else {
+      setPincodeError(null);
+    }
+  };
+
+  const availableCities = state ? getCitiesForState(state) : [];
+
   const handleAddItem = () => {
     setItems((prev) => [...prev, { inventoryItemId: '', quantity: 1, unitPrice: 0 }]);
   };
@@ -132,6 +218,44 @@ export default function CreateOrderPage() {
       return;
     }
 
+    // Verify Customer Address (mandatory)
+    if (!customerAddress.trim()) {
+      setAddressTouched(true);
+      setAddressError('Customer address is required');
+      setError('Customer address is required');
+      return;
+    }
+
+    // Verify State (mandatory)
+    if (!state.trim()) {
+      setStateTouched(true);
+      setStateError('Please select a state');
+      setError('Please select a state');
+      return;
+    }
+
+    // Verify City (mandatory)
+    if (!city.trim()) {
+      setCityTouched(true);
+      setCityError('Please select a city');
+      setError('Please select a city');
+      return;
+    }
+
+    // Verify Pin Code (mandatory 6-digits)
+    if (!pincode.trim()) {
+      setPincodeTouched(true);
+      setPincodeError('Pin code is required');
+      setError('Pin code is required');
+      return;
+    }
+    if (pincode.trim().length !== 6 || !/^\d{6}$/.test(pincode.trim())) {
+      setPincodeTouched(true);
+      setPincodeError('Pin code must be exactly 6 digits');
+      setError('Pin code must be exactly 6 digits');
+      return;
+    }
+
     // Check line items
     if (items.length === 0) {
       setError('Please add at least one line item to the order');
@@ -156,6 +280,10 @@ export default function CreateOrderPage() {
           customerEmail: customerEmail.trim(),
           phoneNumber: phoneNumber.trim(),
           phone: phoneNumber.trim(),
+          customerAddress: customerAddress.trim(),
+          state: state.trim(),
+          city: city.trim(),
+          pincode: pincode.trim(),
           items: items.map((i) => ({
             inventoryItemId: i.inventoryItemId,
             quantity: Number(i.quantity),
@@ -227,90 +355,260 @@ export default function CreateOrderPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Customer Name */}
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Customer Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">
+                  Customer Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="e.g. Acme Corporation or John Doe"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="w-full bg-background border border-white/10 rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"
+                />
+              </div>
+
+              {/* Customer Email */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-gray-300">
+                    Customer Email <span className="text-red-400">*</span>
+                  </label>
+                  {customerEmail.trim() && !emailError && emailTouched && (
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                      <Check className="w-3 h-3" /> Valid
+                    </span>
+                  )}
+                </div>
+                <input
+                  required
+                  type="email"
+                  placeholder="customer@example.com"
+                  value={customerEmail}
+                  onChange={(e) => handleEmailChange(e.target.value)}
+                  onBlur={handleEmailBlur}
+                  className={`w-full bg-background border rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 transition-colors ${
+                    emailError && emailTouched
+                      ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
+                      : customerEmail.trim() && emailTouched && !emailError
+                      ? 'border-emerald-500/50 focus:ring-emerald-500/20'
+                      : 'border-white/10 focus:ring-primary/50'
+                  }`}
+                />
+                {emailError && emailTouched && (
+                  <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{emailError}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Phone Number */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-gray-300">
+                    Phone Number <span className="text-red-400">*</span>
+                  </label>
+                  {phoneNumber.trim() && !phoneError && phoneTouched && (
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                      <Check className="w-3 h-3" /> Valid
+                    </span>
+                  )}
+                </div>
+                <input
+                  required
+                  type="tel"
+                  placeholder="e.g. +1 (555) 019-2834"
+                  value={phoneNumber}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  onBlur={handlePhoneBlur}
+                  className={`w-full bg-background border rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 transition-colors ${
+                    phoneError && phoneTouched
+                      ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
+                      : phoneNumber.trim() && phoneTouched && !phoneError
+                      ? 'border-emerald-500/50 focus:ring-emerald-500/20'
+                      : 'border-white/10 focus:ring-primary/50'
+                  }`}
+                />
+                {phoneError && phoneTouched && (
+                  <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{phoneError}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Customer Address - Full Row */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                Customer Name <span className="text-red-400">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-gray-300">
+                  Customer Address <span className="text-red-400">*</span>
+                </label>
+                {customerAddress.trim() && !addressError && addressTouched && (
+                  <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                    <Check className="w-3 h-3" /> Valid
+                  </span>
+                )}
+              </div>
               <input
                 required
                 type="text"
-                placeholder="e.g. Acme Corporation or John Doe"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full bg-background border border-white/10 rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"
-              />
-            </div>
-
-            {/* Customer Email */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium text-gray-300">
-                  Customer Email <span className="text-red-400">*</span>
-                </label>
-                {customerEmail.trim() && !emailError && emailTouched && (
-                  <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
-                    <Check className="w-3 h-3" /> Valid
-                  </span>
-                )}
-              </div>
-              <input
-                required
-                type="email"
-                placeholder="customer@example.com"
-                value={customerEmail}
-                onChange={(e) => handleEmailChange(e.target.value)}
-                onBlur={handleEmailBlur}
+                placeholder="e.g. Building / Flat No., Street, Area, Landmark"
+                value={customerAddress}
+                onChange={(e) => handleAddressChange(e.target.value)}
+                onBlur={handleAddressBlur}
                 className={`w-full bg-background border rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 transition-colors ${
-                  emailError && emailTouched
+                  addressError && addressTouched
                     ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
-                    : customerEmail.trim() && emailTouched && !emailError
+                    : customerAddress.trim() && addressTouched && !addressError
                     ? 'border-emerald-500/50 focus:ring-emerald-500/20'
                     : 'border-white/10 focus:ring-primary/50'
                 }`}
               />
-              {emailError && emailTouched && (
+              {addressError && addressTouched && (
                 <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{emailError}</span>
+                  <span>{addressError}</span>
                 </p>
               )}
             </div>
 
-            {/* Phone Number */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium text-gray-300">
-                  Phone Number <span className="text-red-400">*</span>
-                </label>
-                {phoneNumber.trim() && !phoneError && phoneTouched && (
-                  <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
-                    <Check className="w-3 h-3" /> Valid
-                  </span>
+            {/* State, City, Pin Code in 3x1 Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* State */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-gray-300">
+                    State <span className="text-red-400">*</span>
+                  </label>
+                  {state.trim() && !stateError && stateTouched && (
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                      <Check className="w-3 h-3" /> Valid
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <select
+                    required
+                    value={state}
+                    onChange={(e) => handleStateChange(e.target.value)}
+                    onBlur={handleStateBlur}
+                    className={`w-full appearance-none bg-background border rounded-lg px-3.5 py-2.5 pr-10 text-white text-sm focus:outline-none focus:ring-2 transition-colors cursor-pointer ${
+                      stateError && stateTouched
+                        ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
+                        : state.trim() && stateTouched && !stateError
+                        ? 'border-emerald-500/50 focus:ring-emerald-500/20'
+                        : 'border-white/10 focus:ring-primary/50'
+                    }`}
+                  >
+                    <option value="" className="bg-card text-gray-400">Select State *</option>
+                    {INDIAN_STATES.map((s) => (
+                      <option key={s} value={s} className="bg-card text-white">
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <MapPin className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                </div>
+                {stateError && stateTouched && (
+                  <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{stateError}</span>
+                  </p>
                 )}
               </div>
-              <input
-                required
-                type="tel"
-                placeholder="e.g. +1 (555) 019-2834"
-                value={phoneNumber}
-                onChange={(e) => handlePhoneChange(e.target.value)}
-                onBlur={handlePhoneBlur}
-                className={`w-full bg-background border rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 transition-colors ${
-                  phoneError && phoneTouched
-                    ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
-                    : phoneNumber.trim() && phoneTouched && !phoneError
-                    ? 'border-emerald-500/50 focus:ring-emerald-500/20'
-                    : 'border-white/10 focus:ring-primary/50'
-                }`}
-              />
-              {phoneError && phoneTouched && (
-                <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{phoneError}</span>
-                </p>
-              )}
+
+              {/* City */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-gray-300">
+                    City <span className="text-red-400">*</span>
+                  </label>
+                  {city.trim() && !cityError && cityTouched && (
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                      <Check className="w-3 h-3" /> Valid
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <select
+                    required
+                    value={city}
+                    onChange={(e) => handleCityChange(e.target.value)}
+                    onBlur={handleCityBlur}
+                    disabled={!state}
+                    className={`w-full appearance-none bg-background border rounded-lg px-3.5 py-2.5 pr-10 text-white text-sm focus:outline-none focus:ring-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                      cityError && cityTouched
+                        ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
+                        : city.trim() && cityTouched && !cityError
+                        ? 'border-emerald-500/50 focus:ring-emerald-500/20'
+                        : 'border-white/10 focus:ring-primary/50'
+                    }`}
+                  >
+                    <option value="" className="bg-card text-gray-400">
+                      {state ? 'Select City *' : 'Select State first'}
+                    </option>
+                    {availableCities.map((c) => (
+                      <option key={c} value={c} className="bg-card text-white">
+                        {c}
+                      </option>
+                    ))}
+                    {city && !availableCities.includes(city) && (
+                      <option value={city} className="bg-card text-white">
+                        {city}
+                      </option>
+                    )}
+                  </select>
+                  <Building2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                </div>
+                {cityError && cityTouched && (
+                  <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{cityError}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Pin Code */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-gray-300">
+                    Pin Code <span className="text-red-400">*</span>
+                  </label>
+                  {pincode.trim().length === 6 && !pincodeError && pincodeTouched && (
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                      <Check className="w-3 h-3" /> Valid
+                    </span>
+                  )}
+                </div>
+                <input
+                  required
+                  type="text"
+                  maxLength={6}
+                  placeholder="e.g. 560001"
+                  value={pincode}
+                  onChange={(e) => handlePincodeChange(e.target.value)}
+                  onBlur={handlePincodeBlur}
+                  className={`w-full bg-background border rounded-lg px-3.5 py-2.5 text-white placeholder-gray-500 text-sm font-mono focus:outline-none focus:ring-2 transition-colors ${
+                    pincodeError && pincodeTouched
+                      ? 'border-red-500/70 focus:ring-red-500/30 text-red-100'
+                      : pincode.trim().length === 6 && pincodeTouched && !pincodeError
+                      ? 'border-emerald-500/50 focus:ring-emerald-500/20'
+                      : 'border-white/10 focus:ring-primary/50'
+                  }`}
+                />
+                {pincodeError && pincodeTouched && (
+                  <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{pincodeError}</span>
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

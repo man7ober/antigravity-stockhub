@@ -1,191 +1,67 @@
-# StockHub — Warehouse Management System
+# StockHub
 
-StockHub is a simple-to-medium full-stack Warehouse Management System designed with a clean, dark-themed dashboard. It helps warehouse teams manage inventory, orders, shipments, suppliers, and reports.
-
----
+A full-stack Warehouse Management System with a dark-themed dashboard for managing inventory, orders, shipments, suppliers, and reports.
 
 ## Features
-- **Dashboard:** KPI cards (Total Stock, Total Orders, Shipments Today, Active Suppliers), trend charts, interactive warehouse visual, and recent activity feed.
-- **Inventory Management:** Full CRUD, search, filter, pagination, SKU uniqueness, and automatic stock movement history logging.
-- **Order Management:** Lifecycle tracking (`Pending` -> `Processing` -> `Shipped` -> `Delivered` / `Cancelled`) with stock availability validation and safeguards against duplicate stock deductions.
-- **Email Notifications:** Automated email notifications sent exclusively to customers (`customerEmail`):
-  - 5 lifecycle steps: 1. Order Created, 2. Order Processed, 3. Order Shipped, 4. Order Delivered, 5. Order Cancelled.
-  - No emails are sent to the warehouse team.
-- **Shipments:** Automated dispatch system linked with orders to update physical inventory on transit.
-- **Suppliers:** Manage vendor details and view supplied inventory items.
-- **Reports:** Visual insights into stock by category, order trends, low-stock/out-of-stock items, and shipment summaries.
-- **Authentication:** Secure, JWT and HTTP-only cookie-based authentication with role management.
 
----
+- **Dashboard:** KPI cards, inventory/order trend charts, warehouse overview, and recent activity.
+- **Inventory & Suppliers:** Full CRUD, search/filtering, SKU uniqueness, low-stock alerts, and automatic stock movement tracking.
+- **Orders & Shipments:** Order lifecycle (`Pending` → `Processing` → `Shipped` → `Delivered` / `Cancelled`) with stock reservation, duplicate-deduction safeguards, and shipment tracking.
+- **Customer Emails:** Automated Nodemailer notifications sent to `customerEmail` on each order status change (runs in console-log mode if `SMTP_HOST` is unset).
+- **Reports & Auth:** Category/stock/order reports and JWT + HTTP-only cookie authentication.
 
 ## Tech Stack
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Lucide React, Recharts.
-- **Backend:** Node.js, Express, TypeScript, Zod, Nodemailer.
-- **Database:** MongoDB, Mongoose.
-- **Containerization:** Docker, Docker Compose.
-- **Testing:** Vitest, Supertest.
 
----
+- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Lucide React, Recharts
+- **Backend:** Node.js, Express, TypeScript, Zod, Nodemailer
+- **Database:** MongoDB, Mongoose
+- **Tooling:** Docker Compose, Vitest, Supertest
 
-## Project Structure
+## Quick Start
 
-```text
-stockhub/
-├── docker-compose.yml       # Orchestrates frontend, backend, and mongodb
-├── package.json             # Root monorepo scripts (dev, docker, seed)
-├── frontend/
-│   ├── Dockerfile           # Multi-stage production build for Next.js
-│   ├── .dockerignore
-│   ├── app/                 # Next.js App Router pages
-│   ├── components/          # Reusable UI components & dialogs
-│   ├── lib/                 # Utility functions
-│   └── package.json
-├── backend/
-│   ├── Dockerfile           # Node.js Alpine container
-│   ├── .dockerignore
-│   ├── src/
-│   │   ├── modules/         # Auth, Inventory, Orders, Shipments, Suppliers, Reports
-│   │   ├── middleware/      # Auth & error handling middleware
-│   │   ├── utils/           # Database seed scripts
-│   │   └── app.ts           # Express server entry point with MongoDB retry & auto-seed
-│   ├── tests/
-│   └── package.json
-├── GEMINI.md                # Project requirements, rules & progress tracking
-└── README.md
+### 1. Environment Setup
+
+```bash
+cp .env.example .env
 ```
 
----
+Update `.env` with your `JWT_SECRET`, `MONGODB_URI`, and optional SMTP credentials.
 
-## Container Architecture
+### 2. Run with Docker (Recommended)
 
-| Service | Container Name | Host Port | Internal Port | Description |
-|---|---|---|---|---|
-| **frontend** | `stockhub-frontend` | `3000` | `3000` | Next.js 16 Web UI |
-| **backend** | `stockhub-backend` | `5000` | `5000` | Express REST API (`/api/v1`) |
-| **mongodb** | `stockhub-mongodb` | `27017` | `27017` | MongoDB 7.0 (persistent data volume) |
-
----
-
-## How to Run the Application
-
-### Option A: Using Docker (Recommended)
-
-Ensure **Docker Desktop** is installed and running on your system.
-
-#### 1. Start Application
-From the repository root directory, run:
 ```bash
 docker compose up -d --build
 ```
-*(To run detached in the background, use `docker compose up -d`)*
 
-Once running, access the services:
-- **Web App:** [http://localhost:3000](http://localhost:3000)
-- **API Server:** [http://localhost:5000/api/v1](http://localhost:5000/api/v1)
-- **MongoDB:** `localhost:27017`
+- **Frontend:** [http://localhost:3000](http://localhost:3000)
+- **Backend API:** [http://localhost:5000/api/v1](http://localhost:5000/api/v1)
+- **Stop:** `docker compose down` (add `-v` to reset the database volume)
 
-> **Note:** The backend automatically verifies and creates the default admin user on initial startup.
+### 3. Run Locally (Without Docker)
 
-#### 2. Seed Mock Data (Optional)
-To populate 10 suppliers, 100 products, 50 orders, and 30 shipments:
+Ensure MongoDB is running on `localhost:27017`, then install dependencies and start both services:
+
 ```bash
+npm --prefix backend install && npm run dev:backend
+npm --prefix frontend install && npm run dev:frontend
+```
+
+## Seed Data & Default Login
+
+Populate sample suppliers, products, orders, and shipments:
+
+```bash
+npm run seed:dummy
+# or with Docker:
 docker compose exec backend npm run seed:dummy
 ```
 
-#### 3. View Logs
-```bash
-docker compose logs -f
-```
-
-#### 4. Stop Application
-To stop all containers and release ports:
-```bash
-docker compose down
-```
-*(To stop and also delete the database volume: `docker compose down -v`)*
-
----
-
-### Option B: Running Locally without Docker
-
-Run the backend and frontend in two separate terminal windows.
-
-#### 1. Prerequisites
-Ensure you have **MongoDB** installed and running locally on port `27017` (or provide a remote connection string in `backend/.env`).
-
-#### 2. Start Backend
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-#### 3. Start Frontend
-In a new terminal:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
----
-
-## Root NPM Scripts
-
-For convenience, you can run these commands directly from the root repository directory:
-
-| Command | Action |
-|---|---|
-| `npm run docker:up` | Runs `docker compose up` to start all containers |
-| `npm run docker:down` | Runs `docker compose down` to stop all containers |
-| `npm run dev:backend` | Starts the backend locally in dev mode |
-| `npm run dev:frontend` | Starts the frontend locally in dev mode |
-| `npm run seed:dummy` | Populates the database with realistic mock data |
-
----
-
-## Email Notification System
-
-StockHub features automated transactional email notifications powered by **Nodemailer**:
-
-### Notification Rules:
-Emails are dispatched exclusively to customers (`customerEmail`). No emails are sent to the warehouse team.
-1. **Order Created:** Sent when an order is created, confirming order placement and line item breakdown.
-2. **Order Processed:** Sent when order advances to `Processing`, informing the customer that fulfillment and item allocation are underway.
-3. **Order Shipped:** Sent when order is marked `Shipped` (or shipment in transit), with carrier and tracking details.
-4. **Order Delivered:** Sent upon delivery arrival with completion summary.
-5. **Order Cancelled:** Sent if an order is cancelled, confirming cancellation and inventory restock.
-
-### Email Configuration & Environment Variables
-
-| Variable | Default Value | Description |
-|---|---|---|
-| `EMAIL_FROM` | `"StockHub Warehouse" <notifications@stockhub.com>` | Sender address on all dispatched emails |
-| `SMTP_HOST` | *(empty)* | SMTP server hostname (e.g., `smtp.mailgun.org`, `smtp.gmail.com`) |
-| `SMTP_PORT` | `587` | SMTP port (e.g., `587`, `465`, `25`) |
-| `SMTP_SECURE` | `false` | Set to `true` for SSL (port 465), `false` for STARTTLS |
-| `SMTP_USER` | *(empty)* | SMTP authentication username |
-| `SMTP_PASS` | *(empty)* | SMTP authentication password |
-
-> **Development / Testing Mode:** If `SMTP_HOST` is left empty (or during automated tests), the system automatically operates in stream/simulated mode. It records and logs all email dispatches in the console without requiring live SMTP credentials or internet access.
-
----
-
-## Testing & Verification
-
-To run backend integration tests covering authentication, inventory, orders, shipments, and the email notification lifecycle:
-
-```bash
-cd backend
-npm test
-```
-
----
-
-## Access & Login Credentials
-
-Navigate to: **[http://localhost:3000](http://localhost:3000)**
-
+Default admin credentials at [http://localhost:3000](http://localhost:3000):
 - **Email:** `admin@stockhub.com`
 - **Password:** `admin12345`
 
+## Testing
+
+```bash
+npm test
+```
